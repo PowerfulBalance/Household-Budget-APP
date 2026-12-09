@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en-IE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Household budget</title>
+<meta name="theme-color" content="#16141d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Budget">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, kind, quietly precise; a money diary that does the sums for you.
+   IDEA: a wall planner seen at night, pay days, bills and occasions pinned to their dates.
+   PICTURE: the month calendar itself, coloured chips by priority, the current pay period glowing as a band.
+   COLOUR and TYPE: dusk plum-charcoal ground, soft lilac ink; rose / gold / sky for priority, mint for pay, sage for savings. Figtree throughout.
+   LAYOUT: modest title + big "left this period" figure, then calendar with day panel beside, then bills list and savings pots. */
+:root{color-scheme:dark;--bg:#16141d;--bg2:#1e1b27;--bg3:#272333;--line:#332e42;--ink:#ebe6f3;--mute:#a59fb5;--dim:#7a748a;
+--high:#f0818f;--med:#e5c272;--low:#82b6e8;--inc:#7fd6b0;--sav:#a9d68c;--acc:#c6a8ff;--use:#6fd3d8}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,14px)}
+header.top{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.01em}
+h2{font-size:22px;margin:0 0 12px;font-weight:700}
+.sub{color:var(--mute);margin:6px 0 0;font-size:15px}
+.seg{display:flex;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:4px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:9px 14px;border-radius:9px;min-height:40px;color:var(--mute);font-weight:600}
+.seg button[aria-pressed=true]{background:var(--bg3);color:var(--ink)}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr);gap:20px 36px;margin:26px 0 22px;align-items:end}
+.big{font-size:clamp(40px,7vw,64px);font-weight:800;line-height:1;letter-spacing:-.02em;white-space:nowrap}
+.big.neg{color:var(--high)}
+.lab{color:var(--mute);font-size:14px}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.fg{background:var(--bg2);border-radius:12px;padding:10px 14px}
+.fg b{display:block;font-size:19px;white-space:nowrap}
+.fg span{font-size:13px;color:var(--mute)}
+.meter{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--bg3);margin-top:12px;grid-column:1/-1}
+.meter i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);grid-column:1/-1}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px}
+.cal{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:14px}
+.calh{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.calh h2{margin:0;flex:1;font-size:21px}
+.ib{border:1px solid var(--line);background:var(--bg3);border-radius:10px;min-width:44px;min-height:44px;font-size:18px}
+.tb{border:1px solid var(--line);background:var(--bg3);border-radius:10px;min-height:44px;padding:0 14px;font-weight:600}
+.pr{background:var(--acc);color:#1b1526;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dow{font-size:13px;color:var(--dim);text-align:center;padding:2px 0 4px}
+.day{background:var(--bg);border:1px solid transparent;border-radius:10px;min-height:104px;padding:6px;text-align:left;display:flex;flex-direction:column;gap:3px;position:relative}
+.day.out{opacity:.38}
+.day.inr{background:#221d30}
+.day.sel{border-color:var(--acc)}
+.day .n{font-size:13px;font-weight:600;color:var(--mute);display:flex;justify-content:space-between;align-items:center}
+.day.today .n em{background:var(--ink);color:var(--bg);border-radius:20px;padding:0 7px;font-style:normal}
+.day .n em{font-style:normal}
+.pay{font-size:11px;color:var(--inc);font-weight:700}
+.chip{font-size:12px;line-height:1.3;border-radius:6px;padding:2px 6px;background:var(--bg3);border-left:3px solid var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.paid{opacity:.45;text-decoration:line-through}
+.more{font-size:12px;color:var(--dim)}
+.dots{display:none;gap:3px;flex-wrap:wrap}
+.dots i{width:7px;height:7px;border-radius:4px;background:var(--c)}
+.panel{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:16px;align-self:start}
+.occ{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.occ input{width:22px;height:22px;accent-color:var(--acc)}
+.occ .nm{font-weight:600;overflow-wrap:anywhere}
+.occ .meta{font-size:13px;color:var(--mute)}
+.amt{white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.lk{background:none;border:0;color:var(--acc);padding:8px 0;min-height:36px;font-weight:600}
+.empty{color:var(--mute);font-size:15px;padding:8px 0}
+section.blk{margin-top:34px}
+.bh{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.bh h2{margin:0}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:13px;color:var(--dim);font-weight:600;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.r,th.r{text-align:right;white-space:nowrap}
+tfoot td{font-weight:700;border:0}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
+.pots{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.pot{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:16px}
+.ev{border-left:4px solid var(--acc)}.evn{font-weight:700;font-size:18px;overflow-wrap:anywhere}.tip{margin-top:8px;font-size:14px;color:var(--acc)}
+.grp th{background:var(--bg3);color:var(--ink);font-size:14px;padding:8px 10px}
+.dk{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.dk summary{font-weight:700;font-size:18px;cursor:pointer;min-height:32px}
+.sgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px 20px;margin-top:10px}
+.sg h3{font-size:14px;color:var(--mute);margin:0 0 6px;font-weight:600}
+.sgb{display:inline-flex;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:6px 12px;margin:0 6px 6px 0;min-height:38px;font-size:14px}
+.tabs{display:flex;gap:6px;margin-top:18px;border-bottom:1px solid var(--line)}
+.tabs a{padding:10px 16px;color:var(--mute);text-decoration:none;font-weight:700;border-bottom:3px solid transparent;margin-bottom:-1px;min-height:44px}
+.tabs a[aria-current=page]{color:var(--ink);border-color:#d9b36a}
+#lowN{font-size:12px;background:var(--high);color:#1b1526;border-radius:10px;padding:1px 7px;margin-left:4px}#lowN:empty{display:none}
+.stk{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;margin-top:22px}
+.sec{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:14px}
+.sec h3{margin:0 0 4px;font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.psub{display:flex;justify-content:space-between;gap:8px;margin-top:12px;padding:6px 10px;background:var(--bg3);border-radius:8px;font-size:14px}.psub span{color:var(--mute);font-size:13px}
+.soon{border-color:#2f6d70;background:#18262b}.sec h3 span{font-size:13px;color:var(--mute);font-weight:600}
+.si{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.si .nm{font-weight:600;overflow-wrap:anywhere}.si .meta{font-size:13px;color:var(--mute)}
+.qty{display:flex;align-items:center;gap:6px}.qty b{min-width:4.2em;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.qty button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg3);font-size:20px;line-height:1}
+.dot{width:12px;height:12px;border-radius:6px;background:var(--c)}
+.sgx{margin-top:8px}.sgx .sgb{font-size:13px;min-height:34px;padding:4px 10px}
+.shop{position:sticky;top:12px}
+.li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.li input{width:22px;height:22px;accent-color:var(--acc)}.li small{display:block;color:var(--mute);font-size:13px}
+.addrow{display:flex;gap:8px;margin-top:12px}.addrow input{flex:1;min-height:44px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:16px}
+@media(max-width:980px){.stk{grid-template-columns:minmax(0,1fr)}.shop{position:static;order:-1}}
+.rtop{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;margin-top:22px}
+.rbox{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:16px}
+.rh{font-size:15px;margin:14px 0 6px;color:var(--mute);font-weight:600}.rh:first-child{margin-top:0}
+.rch.on{background:var(--acc);color:#1b1526;border-color:var(--acc);font-weight:600}
+.rch.uf{box-shadow:0 0 0 2px var(--use)}
+.rlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.rcard{text-align:left;background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.rcard b{font-size:18px}.rcard .bar{margin:6px 0 2px;height:8px}
+.rcard:hover{border-color:var(--acc)}
+.dlg.wide{width:min(720px,100%)}
+.swbox{background:#18262b;border:1px solid #2f6d70;border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:6px}
+.ings{list-style:none;padding:0;margin:0}.ings li{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.ings li span{width:18px;color:var(--dim)}.ings li.hv span{color:var(--inc)}.ings small{display:block;color:var(--use);font-size:13px}.ings em{color:var(--dim);font-size:13px}
+.steps{padding-left:22px;margin:0}.steps li{margin-bottom:10px}
+@media(max-width:900px){.rtop{grid-template-columns:minmax(0,1fr)}}
+.pot b{font-size:28px;display:block;white-space:nowrap}
+.bar{height:10px;background:var(--bg3);border-radius:5px;overflow:hidden;margin:10px 0 8px}
+.bar i{display:block;height:100%;background:var(--sav)}
+.note{font-size:13px;color:var(--dim);margin-top:10px}
+.ov{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.ov.on{display:flex}
+.dlg{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:20px;width:min(480px,100%);max-height:92vh;overflow:auto}
+.dlg label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+.dlg input,.dlg select{width:100%;min-height:44px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:16px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.prs{display:flex;gap:6px;flex-wrap:wrap}
+.prs label{margin:0;display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px;color:var(--ink);cursor:pointer}
+.prs input{width:auto;min-height:0;accent-color:var(--c)}
+.acts{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.del{margin-right:auto;background:none;border:1px solid #6b3340;color:var(--high);border-radius:10px;min-height:44px;padding:0 14px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--bg3);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:none;gap:12px;align-items:center;z-index:10}
+.toast.on{display:flex}
+.status{font-size:13px;color:var(--dim)}
+.onb{margin-top:22px;background:var(--bg2);border:1px dashed var(--line);border-radius:16px;padding:18px;margin-bottom:18px}
+.onb .row2{max-width:520px}
+.onb input{width:100%;min-height:44px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.logo{display:flex;align-items:center;gap:14px}
+.logo svg{width:62px;height:54px;flex:none;overflow:visible}
+.splash{position:fixed;inset:0;z-index:20;background:radial-gradient(circle at 50% 42%,#2a2236,var(--bg) 60%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:opacity .5s,visibility .5s}
+.splash.off{opacity:0;visibility:hidden}
+.splash svg{width:min(260px,60vw);height:auto;overflow:visible}
+.splash h1{font-size:clamp(30px,6vw,44px)}
+.splash p{color:var(--mute);margin:0}
+.coin{opacity:0}
+@media(prefers-reduced-motion:no-preference){
+.splash .coin{animation:drop 1.5s cubic-bezier(.5,0,.9,.6) infinite}
+.splash .c2{animation-delay:.5s}.splash .c3{animation-delay:1s}
+.logo .coin{animation:drop 1.3s cubic-bezier(.5,0,.9,.6) .4s 2}
+@keyframes drop{0%{opacity:0;transform:translateY(-70px)}15%{opacity:1}80%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(14px)}}}
+@media(prefers-reduced-motion:reduce){.splash .c1{opacity:1;transform:translateY(-12px)}}
+@media(max-width:980px){.main{grid-template-columns:minmax(0,1fr)}.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.stack tr.grp{display:flex;justify-content:space-between;gap:10px}.stack tr.grp th:nth-child(3){display:none}.stack tr.grp th{background:none;padding:4px 0}.stack tr.grp{background:var(--bg3);border-radius:8px;padding:6px 10px}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.day{min-height:58px;padding:4px}.chip,.more{display:none}.dots{display:flex}.cal{padding:8px}.grid{gap:3px}
+table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--dim);font-size:13px}.stack td:empty{display:none}.stack tfoot tr{display:block}}
+@media(prefers-reduced-motion:no-preference){.day,.chip{transition:background .2s,border-color .2s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<radialGradient id="aB" cx=".36" cy=".3" r=".85"><stop offset="0" stop-color="#ffe3ee"/><stop offset=".45" stop-color="#f7a9c6"/><stop offset=".85" stop-color="#df7aa1"/><stop offset="1" stop-color="#c25e88"/></radialGradient>
+<radialGradient id="aS" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#ffd6e5"/><stop offset="1" stop-color="#e88aae"/></radialGradient>
+<linearGradient id="aL" x1="0" x2="1"><stop offset="0" stop-color="#cf6b93"/><stop offset=".5" stop-color="#f7aac7"/><stop offset="1" stop-color="#d0709a"/></linearGradient>
+<symbol id="pig" viewBox="0 0 200 175">
+<circle cx="100" cy="92" r="82" fill="#1e1a28" stroke="#d9b36a" stroke-width="2"/>
+<circle cx="100" cy="92" r="75" fill="none" stroke="#d9b36a" stroke-width=".8" opacity=".6"/>
+<g fill="none" stroke="#f3a6c4" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M44 108C44 74 78 60 108 62C134 64 150 74 156 88L170 90Q176 99 170 108L156 110C152 122 144 130 138 132L138 146L127 146L125 136C108 140 88 140 74 136L72 146L61 146L59 130C50 124 44 116 44 108Z"/>
+<path d="M122 66L130 48L140 72"/>
+<path d="M44 102c-10 0-14-8-8-12"/>
+<path d="M86 64L106 63" stroke="#d9b36a"/>
+</g>
+<circle cx="146" cy="88" r="3" fill="#f3a6c4"/>
+<path d="M164 96v4" stroke="#f3a6c4" stroke-width="2.5" stroke-linecap="round"/>
+</symbol>
+<symbol id="coin" viewBox="-12 -12 24 24"><circle r="11" fill="#d9b36a"/><circle r="6.8" fill="none" stroke="#1e1a28" stroke-width="1.4"/></symbol>
+</defs></svg>
+<div class="splash" id="splash" role="status" aria-label="Loading your budget">
+<svg viewBox="0 -40 200 215" aria-hidden="true"><use class="coin c1" href="#coin" x="86" y="42" width="20" height="20"/><use class="coin c2" href="#coin" x="86" y="42" width="20" height="20"/><use class="coin c3" href="#coin" x="86" y="42" width="20" height="20"/><use href="#pig" width="200" height="175"/></svg>
+<h1>Household budget</h1><p>Counting your coins…</p></div>
+<div class="wrap">
+  <header class="top">
+    <div class="logo"><svg viewBox="0 6 200 172" aria-hidden="true"><use class="coin" href="#coin" x="86" y="42" width="20" height="20"/><use href="#pig" width="200" height="175"/></svg><div><h1>Household budget</h1><p class="sub" id="status">Loading your budget…</p></div></div>
+    <div class="seg" role="group" aria-label="Totals for" id="scope">
+      <button data-s="week">Week</button><button data-s="pay">Pay period</button><button data-s="month">Month</button><button data-s="year">Year</button>
+    </div>
+  </header>
+  <nav class="tabs" aria-label="Pages"><a href="#budget" id="tB">Budget</a><a href="#home-stock" id="tS">Home stock <span id="lowN"></span></a><a href="#recipes" id="tR">Recipes</a></nav>
+  <div id="vB">
+  <div class="onb" id="onb" hidden>
+    <h2>Start with your pay</h2>
+    <p class="sub" style="margin:0 0 6px">Enter what lands in your account each payday and the date of your next payday. Pay periods are worked out from this.</p>
+    <form id="onbf" class="row2">
+      <div><label class="lab" for="onA">Take-home pay (€)</label><input id="onA" type="number" step="0.01" min="0" inputmode="decimal" required></div>
+      <div><label class="lab" for="onD">Next or last payday</label><input id="onD" type="date" required></div>
+      <div><button class="pr" type="submit">Save pay</button></div>
+    </form>
+  </div>
+
+  <div class="hero">
+    <div><div class="lab" id="hlab">Left this pay period</div><div class="big" id="left">€0.00</div><div class="lab" id="hrange"></div></div>
+    <div class="figs">
+      <div class="fg"><span>Income</span><b id="fInc">€0</b></div>
+      <div class="fg"><span>Bills and occasions</span><b id="fBill">€0</b></div>
+      <div class="fg"><span>Still to pay</span><b id="fDue">€0</b></div>
+      <div class="fg"><span>Saved in total</span><b id="fSav">€0</b></div>
+      <div class="meter" id="meter"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="cal">
+      <div class="calh">
+        <button class="ib" id="prev" aria-label="Previous month">‹</button>
+        <h2 id="mlab"></h2>
+        <button class="tb" id="tdy">Today</button>
+        <button class="ib" id="next" aria-label="Next month">›</button>
+      </div>
+      <div class="grid" id="dows"></div>
+      <div class="grid" id="days"></div>
+    </div>
+    <aside class="panel" id="panel"></aside>
+  </div>
+
+  <section class="blk">
+    <div class="bh"><h2>Bills and income</h2><button class="pr" id="addI">Add bill or income</button></div>
+    <div class="scroll"><table class="stack" id="tbl"></table></div>
+    <details class="dk" open><summary>Costs people often forget</summary><p class="note" style="margin-top:4px">Tap one to add it. Yearly and irregular costs show what to set aside each payday, so they never catch you out.</p><div class="sgs" id="sug"></div></details>
+    <p class="note">Calendar colours: <span class="pill"><i class="sw" style="background:var(--use)"></i>Food to use up</span> · <span class="pill"><i class="sw" style="background:var(--high)"></i>Must pay</span> · <span class="pill"><i class="sw" style="background:var(--med)"></i>Important</span> · <span class="pill"><i class="sw" style="background:var(--low)"></i>Flexible</span>. "Per month" spreads weekly, fortnightly and yearly amounts into a monthly figure.</p>
+  </section>
+
+  <section class="blk">
+    <div class="bh"><h2>Upcoming events</h2><button class="pr" id="addE">Add occasion</button></div>
+    <div class="pots" id="evts"></div>
+    <p class="note">Occasions are the extra spending you can't really skip, like gifts, outfits or nights out. They show in lilac on the calendar and count toward what's left in each period. Tick one off on its day once it's paid for.</p>
+  </section>
+
+  <section class="blk">
+    <div class="bh"><h2>Savings</h2><button class="pr" id="addP">Add savings pot</button></div>
+    <div class="pots" id="pots"></div>
+    <p class="note">A pot's balance goes up automatically on the dates of any savings transfer linked to it.</p>
+  </section>
+  </div>
+  <div id="vR" hidden>
+    <div class="rtop">
+      <div class="rbox"><h2>What have you got?</h2><p class="sub" style="margin:-6px 0 8px">Tap to pick. Teal ones are near their best-before date. <button class="lk" id="rFill" style="padding:0 6px;min-height:0">Use what’s in stock</button>·<button class="lk" id="rClear" style="padding:0 6px;min-height:0">Clear</button></p><div class="sgs" id="rIng"></div></div>
+      <div class="rbox"><h3 class="rh">How do you want to cook it?</h3><div id="rMeth"></div>
+        <h3 class="rh">Style</h3><div id="rCui"></div>
+        <h3 class="rh">Dietary needs <span class="lab">(remembered)</span></h3><div id="rDiet"></div>
+        <h3 class="rh">Extras</h3><div id="rAdd"></div></div>
+    </div>
+    <div class="bh" style="margin-top:22px"><h2>Recipes</h2><span class="lab" id="rCount"></span></div>
+    <div class="rlist" id="rList"></div>
+  </div>
+  <div id="vS" hidden>
+    <div class="stk">
+      <div>
+        <div class="bh"><h2>What's in the house</h2><button class="pr" id="addS">Add item</button></div>
+        <p class="sub" style="margin:-4px 0 14px">Tap − as you use things up. When something reaches its "low at" level it goes straight onto your shopping list.</p>
+        <div class="sec soon" id="soon" hidden></div>
+        <div id="secs"></div>
+      </div>
+      <aside class="panel shop">
+        <h2>Shopping list</h2>
+        <div id="shop"></div>
+        <form id="shopf" class="addrow"><input id="shopIn" placeholder="Add something else" maxlength="60" aria-label="Add to shopping list"><button class="tb">Add</button></form>
+        <div class="acts" style="justify-content:flex-start"><button class="tb" id="copyL" type="button">Copy list</button></div>
+        <div id="shopT" class="note"></div>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ov"><form class="dlg" id="dlg"></form></div>
+<div class="toast" id="toast"><span id="tmsg"></span><button class="lk" id="undo">Undo</button></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const EUR=new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'});
+const eur=n=>EUR.format(Math.round((+n||0)*100)/100);
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const add=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const diff=(a,b)=>Math.round((b-a)/864e5);
+const dim=(y,m)=>new Date(y,m+1,0).getDate();
+const fmtD=(d,o)=>d.toLocaleDateString('en-IE',o||{weekday:'short',day:'numeric',month:'short'});
+const today=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate())};
+const PRI={high:['Must pay','var(--high)'],med:['Important','var(--med)'],low:['Flexible','var(--low)']};
+const FREQ={once:'Once',weekly:'Weekly',biweekly:'Every 2 weeks',monthly:'Monthly',yearly:'Yearly'};
+const PERMO={once:0,weekly:52/12,biweekly:26/12,monthly:1,yearly:1/12};
+const TYPES={bill:'Bill or expense',event:'Special occasion',income:'Income',saving:'Savings transfer'};
+const OCC=['Birthday','Wedding','Work party','Christening or communion','Christmas','Holiday','Other'];
+const colour=it=>it.type==='use'?'var(--use)':it.type==='event'?'var(--acc)':it.type==='income'?'var(--inc)':it.type==='saving'?'var(--sav)':(PRI[it.priority]||PRI.med)[1];
+
+let S={items:{},pots:{},stock:{},shop:{},pref:{}}, ready=false, db=null, col=null;
+let focus=today(), sel=today(), scope='pay';
+try{scope=localStorage.getItem('budget.scope')||'pay'}catch(e){}
+
+// occurrences of an item between a and b inclusive
+function occ(it,a,b){
+  const s=pd(it.start),e=it.end?pd(it.end):null,out=[];
+  const ok=d=>d>=a&&d<=b&&d>=s&&(!e||d<=e);
+  if(it.freq==='once'){if(ok(s))out.push(s);return out}
+  if(it.freq==='weekly'||it.freq==='biweekly'){
+    const n=it.freq==='weekly'?7:14;let k=Math.max(0,Math.ceil(diff(s,a)/n));
+    for(let d=add(s,k*n);d<=b;k++,d=add(s,k*n))if(ok(d))out.push(d);return out}
+  if(it.freq==='monthly'){
+    for(let y=a.getFullYear(),m=a.getMonth();new Date(y,m,1)<=b;m++){if(m>11){m=0;y++}
+      const d=new Date(y,m,Math.min(s.getDate(),dim(y,m)));if(ok(d))out.push(d)}return out}
+  if(it.freq==='yearly'){
+    for(let y=a.getFullYear();y<=b.getFullYear();y++){const d=new Date(y,s.getMonth(),Math.min(s.getDate(),dim(y,s.getMonth())));if(ok(d))out.push(d)}}
+  return out;
+}
+const items=()=>Object.values(S.items);
+const mainPay=()=>items().filter(i=>i.type==='income'&&i.freq!=='once').sort((x,y)=>(y.freq==='biweekly')-(x.freq==='biweekly')||y.amount-x.amount)[0];
+
+function range(d,sc){
+  if(sc==='week'){const st=add(d,-((d.getDay()+6)%7));return[st,add(st,6)]}
+  if(sc==='month')return[new Date(d.getFullYear(),d.getMonth(),1),new Date(d.getFullYear(),d.getMonth()+1,0)];
+  if(sc==='year')return[new Date(d.getFullYear(),0,1),new Date(d.getFullYear(),11,31)];
+  const p=mainPay();
+  if(!p||p.freq==='yearly')return range(d,'month');
+  const s=pd(p.start);
+  if(p.freq==='monthly'){let st=new Date(d.getFullYear(),d.getMonth(),Math.min(s.getDate(),dim(d.getFullYear(),d.getMonth())));
+    if(st>d){const y=d.getFullYear(),m=d.getMonth()-1;st=new Date(y,m,Math.min(s.getDate(),dim(new Date(y,m,1).getFullYear(),new Date(y,m,1).getMonth())))}
+    const nm=new Date(st.getFullYear(),st.getMonth()+1,1);return[st,add(new Date(nm.getFullYear(),nm.getMonth(),Math.min(s.getDate(),dim(nm.getFullYear(),nm.getMonth()))),-1)]}
+  const n=p.freq==='weekly'?7:14,st=add(s,Math.floor(diff(s,d)/n)*n);return[st,add(st,n-1)];
+}
+function potBal(p){
+  const t=today(),from=add(pd(p.asOf||ds(t)),1);let b=+p.balance||0;
+  if(from<=t)for(const it of items())if(it.type==='saving'&&it.pot===p.id)b+=occ(it,from,t).length*(+it.amount||0);
+  return b;
+}
+const potMonthly=p=>items().filter(i=>i.type==='saving'&&i.pot===p.id&&(!i.end||pd(i.end)>=today())).reduce((a,i)=>a+(+i.amount||0)*PERMO[i.freq],0);
+
+function summary(a,b){
+  const r={inc:0,high:0,med:0,low:0,sav:0,evt:0,due:0};
+  for(const it of items())for(const d of occ(it,a,b)){const v=+it.amount||0;
+    if(it.type==='income')r.inc+=v;else if(it.type==='saving')r.sav+=v;else{if(it.type==='event')r.evt+=v;else r[it.priority in PRI?it.priority:'med']+=v;if(!(it.paid||[]).includes(ds(d)))r.due+=v}}
+  return r;
+}
+
+function renderHero(){
+  const[a,b]=range(sel,scope),r=summary(a,b),bills=r.high+r.med+r.low+r.evt,left=r.inc-bills-r.sav;
+  const names={week:'this week',pay:'this pay period',month:'this month',year:'this year'};
+  $('hlab').textContent='Left '+(names[scope])+' after bills, occasions and savings';
+  $('left').textContent=eur(left);$('left').classList.toggle('neg',left<0);
+  $('hrange').textContent=fmtD(a,{day:'numeric',month:'short'})+' to '+fmtD(b,{day:'numeric',month:'short',year:'numeric'})+(scope==='pay'&&!mainPay()?' (add your pay to see pay periods)':'');
+  $('fInc').textContent=eur(r.inc);$('fBill').textContent=eur(bills);$('fDue').textContent=eur(r.due);
+  $('fSav').textContent=eur(Object.values(S.pots).reduce((t,p)=>t+potBal(p),0));
+  const tot=Math.max(r.inc,bills+r.sav)||1;
+  const seg=[['Must pay',r.high,'var(--high)'],['Important',r.med,'var(--med)'],['Flexible',r.low,'var(--low)'],['Occasions',r.evt,'var(--acc)'],['To savings',r.sav,'var(--sav)'],['Left',Math.max(0,left),'#4a4360']];
+  $('meter').innerHTML=seg.map(s=>`<i style="width:${s[1]/tot*100}%;background:${s[2]}" title="${s[0]}"></i>`).join('');
+  $('legend').innerHTML=seg.map(s=>`<span><i class="sw" style="background:${s[2]}"></i>${s[0]} ${eur(s[1])}</span>`).join('');
+  for(const btn of $('scope').children)btn.setAttribute('aria-pressed',btn.dataset.s===scope);
+}
+
+function renderCal(){
+  const y=focus.getFullYear(),m=focus.getMonth(),first=new Date(y,m,1),st=add(first,-((first.getDay()+6)%7)),en=add(st,41);
+  $('mlab').textContent=first.toLocaleDateString('en-IE',{month:'long',year:'numeric'});
+  const by={};for(const it of items())for(const d of occ(it,st,en))(by[ds(d)]=by[ds(d)]||[]).push(it);
+  for(const s of stockL())if(s.bb&&(+s.qty||0)>0)(by[s.bb]=by[s.bb]||[]).push({type:'use',name:s.name,paid:[]});
+  const[ra,rb]=range(sel,scope),t=ds(today()),sk=ds(sel);let h='';
+  for(let i=0;i<42;i++){const d=add(st,i),k=ds(d),L=(by[k]||[]).sort(ord);
+    const isPay=L.some(x=>x.type==='income');
+    const cls=['day',d.getMonth()!==m&&'out',d>=ra&&d<=rb&&'inr',k===t&&'today',k===sk&&'sel'].filter(Boolean).join(' ');
+    const lbl=fmtD(d,{weekday:'long',day:'numeric',month:'long'})+(L.length?', '+L.length+' item'+(L.length>1?'s':''):'');
+    h+=`<button class="${cls}" data-d="${k}" aria-label="${esc(lbl)}"><span class="n"><em>${d.getDate()}</em>${isPay?'<span class="pay">Payday</span>':''}</span>`+
+      L.slice(0,3).map(x=>`<span class="chip${(x.paid||[]).includes(k)?' paid':''}" style="--c:${colour(x)}">${esc(x.name)}</span>`).join('')+
+      (L.length>3?`<span class="more">+${L.length-3} more</span>`:'')+
+      `<span class="dots">${L.map(x=>`<i style="--c:${colour(x)}"></i>`).join('')}</span></button>`;
+    if(i===34&&add(st,35).getMonth()!==m)break;
+  }
+  $('days').innerHTML=h;
+}
+const rk=x=>x.type==='use'?6:x.type==='income'?0:x.type==='saving'?5:x.type==='event'?4:{high:1,med:2,low:3}[x.priority]||2;
+const ord=(a,b)=>rk(a)-rk(b)||a.name.localeCompare(b.name);
+
+function renderPanel(){
+  const k=ds(sel),L=items().filter(it=>occ(it,sel,sel).length).sort(ord);
+  let h=`<h2>${esc(fmtD(sel,{weekday:'long',day:'numeric',month:'long'}))}</h2>`;
+  const U=stockL().filter(s=>s.bb===k&&(+s.qty||0)>0);
+  if(!L.length&&!U.length)h+=`<p class="empty">Nothing due on this day.</p>`;
+  for(const s of U)h+=`<div class="occ"><i class="sw" style="background:var(--use);width:14px;height:14px;margin:0 4px"></i><div><div class="nm">${esc(s.name)}</div><div class="meta">Best before today · ${esc(fq(s.qty))} ${esc(s.unit)} left in the ${esc((SECN[s.sec]||'').toLowerCase())}</div></div><div class="amt"><button class="lk" data-stk2="${esc(s.id)}">Edit</button></div></div>`;
+  for(const it of L){const paid=(it.paid||[]).includes(k),isBill=it.type==='bill'||it.type==='event';
+    h+=`<div class="occ">${isBill?`<input type="checkbox" data-paid="${esc(it.id)}" ${paid?'checked':''} aria-label="Mark ${esc(it.name)} paid">`:`<i class="sw" style="background:${colour(it)};width:14px;height:14px;margin:0 4px"></i>`}
+      <div><div class="nm" style="${paid?'opacity:.55;text-decoration:line-through':''}"><i class="sw" style="background:${colour(it)}"></i>${esc(it.name)}</div>
+      <div class="meta">${esc(it.type==='bill'?PRI[it.priority]?.[0]||'':it.type==='event'?(it.occasion||'Special occasion'):TYPES[it.type])} · ${FREQ[it.freq]||''}${paid?' · paid':''}</div></div>
+      <div class="amt">${it.type==='income'?'+':''}${eur(it.amount)}<br><button class="lk" data-edit="${esc(it.id)}">Edit</button></div></div>`}
+  h+=`<div class="acts" style="justify-content:flex-start"><button class="pr" data-new="${k}">Add on this day</button></div>`;
+  $('panel').innerHTML=h;
+}
+
+function nextDue(it){const t=today(),n=occ(it,t,add(t,800))[0];return n}
+const CATS=[
+['home','Home and utilities',[['Rent or mortgage','monthly','high'],['Electricity','monthly','high'],['Gas or heating oil','monthly','high'],['Broadband','monthly','med'],['Mobile phone','monthly','med'],['Bin collection','monthly','med']]],
+['yearly','Yearly bills',[['Car tax','yearly','high'],['NCT','yearly','high'],['Car insurance','yearly','high'],['Home insurance','yearly','high'],['TV licence','yearly','high'],['Health insurance','yearly','med'],['Annual subscriptions','yearly','low']]],
+['upkeep','Home upkeep and repairs',[['Boiler service','yearly','med'],['Repairs fund','monthly','med'],['Appliance replacement','monthly','low']]],
+['health','Health',[['GP visits','monthly','med'],['Dentist','yearly','med'],['Prescriptions','monthly','high'],['Glasses or contacts','yearly','low']]],
+['everyday','Everyday spending',[['Groceries','weekly','high'],['Fuel or transport','weekly','high'],['Coffees and snacks','weekly','low'],['Takeaways and delivery','weekly','low']]],
+['family','Family and school',[['Back to school','yearly','med'],['Childcare','monthly','high'],['Kids activities','monthly','low']]],
+['xmas','Christmas and gifts',[['Christmas','yearly','med'],['Birthday gifts','monthly','low']]],
+['hols','Holidays',[['Summer holiday','yearly','low'],['Weekends away','yearly','low']]],
+['pets','Pets',[['Pet food','monthly','high'],['Vet and vaccinations','yearly','med'],['Pet insurance','monthly','med']]],
+['other','Other',[]]];
+const CATN=Object.fromEntries(CATS.map(c=>[c[0],c[1]]));
+const perYearPays=()=>{const p=mainPay();return p?{weekly:52,biweekly:26,monthly:12}[p.freq]||26:26};
+function renderTable(){
+  const L=items().filter(i=>i.type!=='event');
+  if(!L.length){$('tbl').innerHTML=`<tbody><tr><td class="empty">No bills or income yet. Add your rent and utilities, or pick from the list of costs people often forget below.</td></tr></tbody>`;return}
+  const ppy=perYearPays();let mi=0,mo=0;
+  const row=it=>{const pm=(+it.amount||0)*PERMO[it.freq],nd=nextDue(it);if(it.type==='income')mi+=pm;else mo+=pm;
+    const pr=it.type==='bill'?(PRI[it.priority]||PRI.med):[TYPES[it.type],colour(it)];
+    return `<tr><td><button class="lk" style="color:var(--ink);text-align:left" data-edit="${esc(it.id)}">${esc(it.name)}</button></td><td><span class="pill"><i class="sw" style="background:${pr[1]}"></i>${esc(pr[0])}</span></td><td>${FREQ[it.freq]}</td><td>${nd?esc(fmtD(nd)):'Done'}</td><td class="r">${it.type==='income'?'+':''}${eur(it.amount)}</td><td class="r">${pm?eur(pm):'—'}</td><td class="r">${pm&&it.type!=='income'?eur(pm*12/ppy):'—'}</td></tr>`};
+  const groups=[['Income',L.filter(i=>i.type==='income')],...CATS.map(c=>[c[1],L.filter(i=>i.type==='bill'&&(CATN[i.cat]?i.cat:'other')===c[0])]),['Savings transfers',L.filter(i=>i.type==='saving')]];
+  let body='';
+  for(const[g,G]of groups){if(!G.length)continue;G.sort(ord);
+    const gm=G.reduce((t,i)=>t+(+i.amount||0)*PERMO[i.freq],0);
+    body+=`<tr class="grp"><th colspan="5">${esc(g)}</th><th class="r">${eur(gm)}</th><th class="r">${g==='Income'?'':eur(gm*12/ppy)}</th></tr>`+G.map(row).join('')}
+  $('tbl').innerHTML=`<thead><tr><th>Name</th><th>Priority</th><th>How often</th><th>Next due</th><th class="r">Amount</th><th class="r">Per month</th><th class="r">Per payday</th></tr></thead><tbody>${body}</tbody>
+   <tfoot><tr><td colspan="5">Monthly income ${eur(mi)} · going out ${eur(mo)}</td><td class="r">${eur(mi-mo)}</td><td></td></tr></tfoot>`;
+  renderSug();
+}
+function renderSug(){
+  const have=new Set(items().map(i=>i.name.trim().toLowerCase()));
+  $('sug').innerHTML=CATS.filter(c=>c[2].length).map(c=>{const left=c[2].filter(s=>!have.has(s[0].toLowerCase()));
+    return `<div class="sg"><h3>${esc(c[1])}</h3>${left.length?left.map(s=>`<button class="sgb" data-sug="${c[0]}|${esc(s[0])}"><i class="sw" style="background:${PRI[s[2]][1]}"></i>${esc(s[0])}</button>`).join(''):'<span class="lab">All added</span>'}</div>`}).join('')+
+    (Object.values(S.pots).some(p=>/emergency/i.test(p.name))?'':`<div class="sg"><h3>Savings</h3><button class="sgb" data-sugpot="1"><i class="sw" style="background:var(--sav)"></i>Emergency fund</button></div>`);
+}
+function renderPots(){
+  const P=Object.values(S.pots).sort((a,b)=>a.name.localeCompare(b.name));
+  if(!P.length){$('pots').innerHTML=`<p class="empty">No savings pots yet. Add one for your emergency fund, a holiday or Christmas, then link a savings transfer to it.</p>`;return}
+  $('pots').innerHTML=P.map(p=>{const b=potBal(p),g=+p.goal||0,mth=potMonthly(p);let eta='';
+    if(g&&b>=g)eta='Goal reached';else if(g&&mth>0){const d=new Date(today().getFullYear(),today().getMonth()+Math.ceil((g-b)/mth),1);eta='On track for '+d.toLocaleDateString('en-IE',{month:'long',year:'numeric'})}else if(g)eta='Link a savings transfer to see when you\'ll get there';
+    return `<div class="pot"><div class="lab">${esc(p.name)}</div><b>${eur(b)}</b>${g?`<div class="bar"><i style="width:${Math.min(100,b/g*100)}%"></i></div><div class="lab">${Math.round(b/g*100)}% of ${eur(g)}</div>`:''}
+      <div class="lab">${mth?'Adding '+eur(mth)+' a month':''}</div><div class="lab">${esc(eta)}</div><button class="lk" data-pot="${esc(p.id)}">Edit</button></div>`}).join('');
+}
+const SECS=[['pantry','Pantry',['Rice','Pasta','Tinned tomatoes','Tea bags','Coffee','Cereal','Bread']],
+['fridge','Fridge',['Milk','Butter','Eggs','Cheese','Yoghurt','Ham']],
+['freezer','Freezer',['Chicken','Mince','Frozen veg','Chips','Fish fingers']],
+['cupboard','Cupboard',['Kitchen roll','Tinfoil','Cling film','Baking paper','Batteries','Light bulbs']],
+['cleaning','Cleaning',['Washing-up liquid','Dishwasher tablets','Laundry detergent','Fabric softener','Bleach','Surface spray','Bin bags','Sponges']],
+['toiletries','Toiletries',['Toilet roll','Shampoo','Conditioner','Shower gel','Toothpaste','Deodorant','Razors','Sanitary products','Hand soap']],
+['produce','Home-reared and home-grown',[]],
+['fuel','Fuel',['Heating oil','Car fuel','Briquettes','Gas bottle','Electricity top-up']]];
+const SECN=Object.fromEntries(SECS.map(s=>[s[0],s[1]]));
+const NOBB=['fuel','cupboard','cleaning','toiletries'];
+// source: [cuts, months it keeps frozen/stored]
+const SRC={'Beef':[['Mince','Sirloin steak','Ribeye','Fillet','Rib roast','Topside','Silverside','Brisket','Round steak','Stewing beef','Shin','Short ribs','Oxtail','Burgers','Liver','Bones for stock'],12],
+'Lamb':[['Leg','Shoulder','Loin chops','Rack','Shanks','Neck','Breast','Mince','Diced','Liver','Kidneys'],9],
+'Pork':[['Loin chops','Loin roast','Shoulder','Belly','Leg / ham','Ribs','Tenderloin','Mince','Sausages','Rashers','Hocks'],6],
+'Venison':[['Haunch','Loin / backstrap','Shoulder','Neck','Steaks','Diced','Mince','Sausages','Burgers','Shanks'],12],
+'Poultry':[['Whole bird','Breasts','Thighs','Drumsticks','Wings','Legs','Giblets','Carcass for stock'],9],
+'Game birds':[['Pheasant','Duck','Pigeon','Woodcock','Snipe','Breasts','Legs'],9],
+'Rabbit and hare':[['Whole','Saddle','Legs','Diced'],9],
+'Fish':[['Whole fish','Fillets','Salmon','Trout','Mackerel','Pollock'],3],
+'Eggs':[['Hen eggs','Duck eggs'],1],
+'Garden veg':[['Potatoes','Carrots','Onions','Garlic','Cabbage','Kale','Leeks','Beans','Peas','Courgettes','Tomatoes','Squash'],12],
+'Fruit and preserves':[['Apples','Berries','Rhubarb','Plums','Jam','Chutney','Pickles'],12],
+'Other':[[],12]};
+const addM=(s,m)=>{const d=pd(s);return ds(new Date(d.getFullYear(),d.getMonth()+Math.floor(m),d.getDate()+Math.round((m%1)*30)))};
+const shopOK=s=>s.sec!=='produce';
+let migrated=false;
+function migrate(){if(migrated||!ready)return;migrated=true;
+  const home=n=>{for(const[k,,L]of SECS)if(k!=='cupboard'&&L.some(x=>x.toLowerCase()===n.toLowerCase()))return k};
+  for(const s of stockL())if(s.sec==='cupboard'){const k=home(s.name);if(k)put({...s,sec:k})}}
+const stockL=()=>Object.values(S.stock);
+const stat=s=>(+s.qty||0)<=0?['Out','var(--high)']:(+s.qty||0)<=(+s.low||0)?['Low','var(--med)']:['Stocked','var(--sav)'];
+const isLow=s=>(+s.qty||0)<=(+s.low||0);
+const needBuy=s=>isLow(s)&&shopOK(s);
+const fq=n=>String(Math.round((+n||0)*100)/100);
+function groceriesWeek(){const g=items().filter(i=>i.type==='bill'&&/grocer|food shop/i.test(i.name));return g.reduce((t,i)=>t+(+i.amount||0)*PERMO[i.freq]*12/52,0)}
+function bbInfo(s){if(!s.bb)return null;const d=diff(today(),pd(s.bb));
+  return d<0?['Past best before ('+fmtD(pd(s.bb),{day:'numeric',month:'short'})+')','var(--high)',d]:d===0?['Best before today','var(--high)',d]:d===1?['Best before tomorrow','var(--med)',d]:d<=3?['Best before '+fmtD(pd(s.bb)),'var(--med)',d]:['Best before '+fmtD(pd(s.bb),d>200?{day:'numeric',month:'short',year:'numeric'}:undefined),'var(--mute)',d]}
+function srow(s,lab){const st=stat(s);return `<div class="si"><i class="dot" style="--c:${st[1]}" title="${st[0]}"></i>
+      <div><button class="lk" style="color:var(--ink);padding:0;min-height:0;text-align:left" data-stk="${esc(s.id)}">${esc(lab||s.name)}</button><div class="meta">${st[0]} · low at ${esc(fq(s.low))} ${esc(s.unit)}${s.price?' · '+eur(s.price):''}${s.packed?' · packed '+esc(fmtD(pd(s.packed),{day:'numeric',month:'short',year:'numeric'})):''}</div>${s.bb?`<div class="meta" style="color:${bbInfo(s)[1]}">${esc(bbInfo(s)[0])}</div>`:''}</div>
+      <div class="qty"><button data-dec="${esc(s.id)}" aria-label="Use one ${esc(s.name)}">−</button><b>${esc(fq(s.qty))} ${esc(s.unit)}</b><button data-inc="${esc(s.id)}" aria-label="Add one ${esc(s.name)}">+</button></div></div>`}
+function produceBody(L){
+  const by={};for(const s of L)(by[s.src||'Other']=by[s.src||'Other']||[]).push(s);
+  let o='<p class="meta" style="margin:0 0 6px">For meat you rear, hunt or butcher yourself, and food you grow. Doesn\'t go on the shopping list.</p>';
+  for(const src of Object.keys(SRC).filter(x=>by[x]).concat(Object.keys(by).filter(x=>!SRC[x]))){const G=by[src].sort((a,b)=>(a.cut||a.name).localeCompare(b.cut||b.name));
+    const tot=G.reduce((t,s)=>t+(+s.qty||0),0);
+    o+=`<div class="psub"><b>${esc(src)}</b><span>${G.length} cut${G.length>1?'s':''}${G.every(s=>s.unit===G[0].unit)?' · '+esc(fq(tot))+' '+esc(G[0].unit):''}</span></div>`+G.map(s=>srow(s,s.cut)).join('')}
+  return o+`<div class="sgx"><span class="meta" style="display:block;margin-bottom:6px">Add from:</span>${Object.keys(SRC).map(x=>`<button class="sgb" data-psrc="${esc(x)}">+ ${esc(x)}</button>`).join('')}</div>`;
+}
+function renderStock(){
+  if(!migrated)migrate();
+  const soon=stockL().filter(s=>s.bb&&(+s.qty||0)>0&&bbInfo(s)[2]<=3).sort((a,b)=>a.bb.localeCompare(b.bb));
+  $('soon').hidden=!soon.length;
+  $('soon').innerHTML=`<h3>Use these first</h3>`+soon.map(s=>{const b=bbInfo(s);return `<div class="si"><i class="dot" style="--c:${b[1]}"></i><div><button class="lk" style="color:var(--ink);padding:0;min-height:0;text-align:left" data-stk="${esc(s.id)}">${esc(s.name)}</button><div class="meta" style="color:${b[1]}">${esc(b[0])}</div></div><div class="qty"><button data-dec="${esc(s.id)}" aria-label="Use one ${esc(s.name)}">−</button><b>${esc(fq(s.qty))} ${esc(s.unit)}</b></div></div>`}).join('');
+  const low=stockL().filter(needBuy);$('lowN').textContent=low.length||'';
+  $('secs').innerHTML=SECS.map(([k,n,sug])=>{const L=stockL().filter(s=>(SECN[s.sec]?s.sec:'pantry')===k).sort((a,b)=>a.name.localeCompare(b.name));
+    const have=new Set(L.map(s=>s.name.toLowerCase())),left=sug.filter(x=>!have.has(x.toLowerCase())),lc=L.filter(isLow).length;
+    return `<div class="sec"><h3>${n}<span>${L.length?L.length+' item'+(L.length>1?'s':'')+(lc?' · '+lc+' low':''):''}</span></h3>`+
+    (k==='produce'?produceBody(L):(L.length?L.map(s=>srow(s)).join(''):'<p class="empty" style="margin:0">Nothing tracked here yet.</p>')+
+    (left.length?`<div class="sgx">${left.map(x=>`<button class="sgb" data-ssug="${k}|${esc(x)}">+ ${esc(x)}</button>`).join('')}</div>`:''))+'</div>'}).join('');
+  const man=Object.values(S.shop).sort((a,b)=>(a.t||0)-(b.t||0));let est=0,unk=0;
+  const rows=low.sort((a,b)=>(+a.qty||0)-(+b.qty||0)).map(s=>{const need=Math.max(1,(+s.full||0)-(+s.qty||0));const c=(+s.price||0)*need;if(s.price)est+=c;else unk++;
+    return `<div class="li"><input type="checkbox" data-got="${esc(s.id)}" aria-label="Bought ${esc(s.name)}"><div>${esc(s.name)}<small>${stat(s)[0]} · ${SECN[s.sec]||''}${s.full?' · get '+esc(fq(need))+' '+esc(s.unit):''}</small></div><div class="amt">${s.price?eur(c):''}</div></div>`}).join('')+
+    man.map(m=>{if(m.price)est+=+m.price;return `<div class="li"><input type="checkbox" data-gotm="${esc(m.id)}" aria-label="Bought ${esc(m.name)}"><div>${esc(m.name)}<small>Added by you</small></div><div class="amt">${m.price?eur(m.price):''}</div></div>`}).join('');
+  $('shop').innerHTML=rows||'<p class="empty">Nothing needed right now. Items appear here by themselves when they run low.</p>';
+  const gw=groceriesWeek();
+  $('shopT').textContent=(low.length+man.length?(est?'Estimated shop '+eur(est):'Add prices to items to see what your shop will cost')+(est&&unk?' (plus '+unk+' item'+(unk>1?'s':'')+' with no price set)':'')+'. ':'')+(gw?'Your groceries budget is about '+eur(gw)+' a week.':'Add a Groceries bill on the Budget page to compare your shop with your budget.');
+}
+function openStock(s,pre){
+  const n=!s;s=s||{id:uid('s_'),kind:'stock',name:'',sec:'pantry',qty:1,unit:'',low:1,full:3,price:'',...(pre||{})};
+  $('dlg').innerHTML=`<h2>${n?'Add':'Edit'} item</h2>
+  <div id="wN"><label for="sN">Name</label><input id="sN" maxlength="50" value="${esc(s.name)}" placeholder="e.g. Milk"></div>
+  <div id="wR"><div class="row2"><div><label for="sR">From</label><select id="sR">${Object.keys(SRC).map(x=>`<option ${s.src===x?'selected':''}>${esc(x)}</option>`).join('')}</select></div>
+  <div><label for="sK">Cut or type</label><input id="sK" list="cuts" maxlength="40" value="${esc(s.cut||'')}" placeholder="e.g. Sirloin steak"><datalist id="cuts"></datalist></div></div>
+  <label for="sD2">Packed or harvested on</label><input id="sD2" type="date" value="${esc(s.packed||'')}"></div>
+  <div class="row2"><div><label for="sC">Where</label><select id="sC">${SECS.map(x=>`<option value="${x[0]}" ${s.sec===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></div>
+  <div><label for="sU">Unit (optional)</label><input id="sU" maxlength="12" value="${esc(s.unit)}" placeholder="e.g. L, kg, tins, %"></div></div>
+  <div class="row2"><div><label for="sQ">How many now</label><input id="sQ" type="number" step="any" min="0" inputmode="decimal" value="${esc(s.qty)}"></div>
+  <div><label for="sL">Low at</label><input id="sL" type="number" step="any" min="0" inputmode="decimal" value="${esc(s.low)}"></div></div>
+  <div class="row2"><div><label for="sF">Stock up to</label><input id="sF" type="number" step="any" min="0" inputmode="decimal" value="${esc(s.full)}"></div>
+  <div><label for="sP">Price each (€, optional)</label><input id="sP" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(s.price)}"></div></div>
+  <div id="wB"><label for="sB">Best before (optional)</label><input id="sB" type="date" value="${esc(s.bb||'')}"><div class="note" style="margin-top:4px">You'll get a reminder on the calendar that day, and it shows under "Use these first" 3 days before.</div></div>
+  <div class="acts">${n?'':'<button type="button" class="del" id="sD">Delete</button>'}<button type="button" class="tb" id="sX">Cancel</button><button class="pr">Save</button></div>`;
+  $('sX').onclick=close;if(!n)$('sD').onclick=()=>{drop(s);close();toast('Deleted '+s.name,s)};
+  $('dlg').onsubmit=e=>{e.preventDefault();const P=$('sC').value==='produce',cut=$('sK').value.trim(),src=$('sR').value;
+    put({...s,name:P?(cut?cut+' ('+src+')':src):($('sN').value.trim()||'Item'),src:P?src:'',cut:P?cut:'',packed:P?$('sD2').value:'',sec:$('sC').value,unit:$('sU').value.trim(),qty:Math.max(0,+$('sQ').value||0),low:Math.max(0,+$('sL').value||0),full:Math.max(0,+$('sF').value||0),price:+$('sP').value||0,bb:NOBB.includes($('sC').value)?'':$('sB').value});close()};
+  const sy=()=>{const p=$('sC').value==='produce';$('wB').hidden=NOBB.includes($('sC').value);$('wR').hidden=!p;$('wN').hidden=p;
+    $('cuts').innerHTML=(SRC[$('sR').value]||[[]])[0].map(c=>`<option value="${esc(c)}">`).join('')};sy();$('sC').onchange=sy;
+  let autoBB=!s.bb;const fillBB=()=>{if(autoBB&&$('sD2').value&&$('sC').value==='produce')$('sB').value=addM($('sD2').value,(SRC[$('sR').value]||[0,12])[1])};
+  $('sB').oninput=()=>autoBB=false;$('sR').onchange=()=>{sy();fillBB()};$('sD2').onchange=fillBB;if(n)fillBB();
+  $('ov').classList.add('on');$('sN').focus();
+}
+const PRESET={'Heating oil':{unit:'%',qty:50,low:25,full:100},'Car fuel':{unit:'%',qty:50,low:25,full:100},'Gas bottle':{unit:'bottles',qty:1,low:0,full:1},'Milk':{unit:'L',qty:2,low:1,full:4},'Eggs':{unit:'eggs',qty:6,low:2,full:12},'Toilet roll':{unit:'rolls',qty:9,low:3,full:18},'Dishwasher tablets':{unit:'tabs',qty:20,low:5,full:40}};
+function route(){const v=location.hash==='#home-stock'?'S':location.hash==='#recipes'?'R':'B';
+  for(const k of 'BSR'){$('v'+k).hidden=k!==v;if(k===v)$('t'+k).setAttribute('aria-current','page');else $('t'+k).removeAttribute('aria-current')}$('scope').hidden=v!=='B'}
+// ---------- recipes ----------
+const METH={hob:'Hob',oven:'Oven',air:'Air fryer',slow:'Slow cooker',micro:'Microwave'};
+const CUIS=['Traditional Irish','Eastern European','Mexican','Spanish','Indian','Italian','Miscellaneous'];
+const DIETS=[['g','Gluten-free'],['d','Dairy-free'],['e','Egg-free'],['n','Nut-free'],['f','No fish'],['v','Vegetarian'],['vg','Vegan']];
+const DLET={g:'g',d:'d',e:'e',n:'n',f:'f',v:'mf',vg:'mfde'};
+const ING=[['Meat and fish',['chicken','beef mince','stewing meat','lamb','pork','sausages','rashers','fish','tinned tuna']],
+['Dairy and eggs',['eggs','milk','cheese','butter','cream','yoghurt']],
+['Veg and fruit',['potatoes','onions','garlic','carrots','peppers','mushrooms','spinach','cabbage','leeks','courgettes','beetroot','peas','frozen veg','apples','bananas']],
+['Cupboard',['rice','pasta','bread','flour','oats','tortillas','tinned tomatoes','beans','chickpeas','lentils','coconut milk','stock cubes','curry paste','soy sauce']]];
+const ILAB={'stewing meat':'Stewing beef or venison','beef mince':'Mince','frozen veg':'Frozen veg','tinned tomatoes':'Tinned tomatoes','tinned tuna':'Tinned tuna','stock cubes':'Stock cubes','curry paste':'Curry paste','coconut milk':'Coconut milk','soy sauce':'Soy sauce'};
+const ilab=k=>ILAB[k]||k[0].toUpperCase()+k.slice(1);
+const IRX={chicken:/chicken|poultry|whole bird|thigh|drumstick|breast/,'beef mince':/mince/,'stewing meat':/stew|diced|shin|brisket|haunch|venison|chuck|oxtail|round steak|topside|silverside/,lamb:/lamb/,pork:/pork|chop|loin|belly|tenderloin|hock/,sausages:/sausage/,rashers:/rasher|bacon|ham\b/,fish:/fish|salmon|trout|mackerel|pollock|cod|haddock|fillet/,'tinned tuna':/tuna/,
+eggs:/\begg/,milk:/milk/,cheese:/cheese/,butter:/^butter|\bbutter\b(?!.*peanut)/,cream:/cream/,yoghurt:/yog/,potatoes:/potato|spud/,onions:/onion|scallion/,garlic:/garlic/,carrots:/carrot/,peppers:/pepper/,mushrooms:/mushroom/,spinach:/spinach|kale/,cabbage:/cabbage/,leeks:/leek/,courgettes:/courgette/,beetroot:/beet/,peas:/\bpeas?\b/,'frozen veg':/frozen veg|mixed veg/,apples:/apple/,bananas:/banana/,
+rice:/rice/,pasta:/pasta|spaghetti|penne|macaroni/,bread:/bread/,flour:/flour/,oats:/\boat|porridge/,tortillas:/tortilla|wrap/,'tinned tomatoes':/tomato/,beans:/bean/,chickpeas:/chickpea/,lentils:/lentil/,'coconut milk':/coconut/,'stock cubes':/stock/,'curry paste':/curry/,'soy sauce':/soy|tamari/};
+const ALG={pasta:'g',bread:'g',flour:'g',oats:'g',tortillas:'g','stock cubes':'gm','soy sauce':'g',sausages:'gm',milk:'d',butter:'d',cheese:'d',cream:'d',yoghurt:'d',eggs:'e',chicken:'m','beef mince':'m','stewing meat':'m',lamb:'m',pork:'m',rashers:'m',fish:'f','tinned tuna':'f'};
+const SWAP={g:{pasta:'gluten-free pasta',bread:'gluten-free bread',flour:'gluten-free flour (or cornflour to thicken)',oats:'certified gluten-free oats',tortillas:'corn tortillas','stock cubes':'gluten-free stock cubes','soy sauce':'tamari',sausages:'gluten-free sausages'},
+d:{milk:'oat or soya milk',butter:'dairy-free spread or a little oil',cheese:'dairy-free cheese or nutritional yeast',cream:'oat cream or coconut milk',yoghurt:'coconut or soya yoghurt'},
+f:{fish:'firm tofu or chickpeas','tinned tuna':'a tin of chickpeas, roughly mashed'},
+m:{chicken:'2 tins chickpeas or firm tofu','beef mince':'2 tins green lentils or plant-based mince','stewing meat':'butter beans and big chunks of mushroom',lamb:'2 tins chickpeas and extra root veg',pork:'thick slices of firm tofu',sausages:'vegetarian or vegan sausages',rashers:'smoked tofu, or mushrooms fried until crisp','stock cubes':'vegetable stock cubes'}};
+// [name, cuisine, kind(s=savoury, w=sweet), times by method, ingredients [key(s), text, optional?, {allergen:swap}], prep, {method:steps}, finish]
+const RC=[
+['Dublin coddle',0,'s',{hob:75,oven:120,slow:420},[['sausages','8 pork sausages'],['rashers','8 rashers, cut into pieces'],['potatoes','1kg potatoes, peeled and thickly sliced'],['onions','2 onions, sliced'],['stock cubes','1 ham or chicken stock cube in 700ml water']],
+ 'Brown the sausages and rashers briefly in a large pot, then take them out.',{hob:'Layer the onions, potatoes and meat back in the pot, pour over the stock, cover and simmer very gently for about 1 hour.',oven:'Layer everything in a casserole dish with the stock, cover and bake at 160°C (140°C fan) for 1½ to 2 hours.',slow:'Layer everything in the slow cooker, add stock to just cover and cook 7 to 8 hours on low.'},'Season with plenty of black pepper. Serve with brown bread.'],
+['Irish stew',0,'s',{hob:120,oven:135,slow:480},[['lamb','800g lamb neck or shoulder, diced'],['potatoes','1kg potatoes, peeled and chunked'],['carrots','3 carrots, chunked'],['onions','2 onions, sliced'],['stock cubes','1 lamb or chicken stock cube in 1 litre water']],
+ 'Brown the lamb in batches in a heavy pot with a little oil, then add the onions for 5 minutes.',{hob:'Add the carrots, potatoes and stock, cover and simmer very gently for 1½ to 2 hours until the lamb is tender.',oven:'Add the carrots, potatoes and stock, cover and cook at 160°C (140°C fan) for 2 hours.',slow:'Tip everything into the slow cooker with the stock and cook 8 hours on low or 5 hours on high.'},'Some potatoes will break down and thicken the stew. That is how it should be.'],
+['Beef or venison stew',0,'s',{hob:150,oven:165,slow:480},[['stewing meat','800g stewing beef or venison, diced'],['onions','2 onions, chopped'],['carrots','3 carrots, chunked'],['mushrooms','200g mushrooms, halved',1],['flour','2 tbsp flour'],['stock cubes','2 beef stock cubes in 800ml water'],['potatoes','Potatoes or mash, to serve',1]],
+ 'Toss the meat in the flour with salt and pepper. Brown it in batches in a little oil and set aside.',{hob:'Soften the onions and carrots (and mushrooms) for 5 minutes, return the meat, add the stock, cover and simmer gently for 2 to 2½ hours.',oven:'Soften the veg in an ovenproof pot, return the meat and stock, cover and cook at 160°C (140°C fan) for 2½ hours.',slow:'Put the browned meat, veg and stock in the slow cooker. Cook 8 hours on low or 5 on high.'},'Venison is lean, so keep it at a gentle simmer rather than a hard boil. Serve with mash or boiled potatoes.'],
+['Bacon and cabbage',0,'s',{hob:90,slow:420},[['rashers','1kg bacon joint (or thick rashers)'],['cabbage','1 head of cabbage, shredded'],['potatoes','1kg potatoes'],['butter','A knob of butter',1]],
+ 'Soak the joint in cold water for an hour if it is very salty.',{hob:'Cover the joint with cold water, bring to the boil and simmer 20 minutes per 450g plus 20 minutes. Boil the potatoes for about 20 minutes. Add the cabbage to the bacon water for the last 10 to 15 minutes.',slow:'Cover the joint with water in the slow cooker and cook 6 to 8 hours on low. Boil the potatoes and cabbage on the hob before serving.'},'Slice the bacon and toss the cabbage in butter and black pepper.'],
+['Colcannon',0,'s',{hob:35},[['potatoes','1kg floury potatoes, peeled'],['cabbage','½ head of cabbage or a bunch of kale, shredded'],['onions','4 scallions or 1 small onion, chopped'],['butter','50g butter'],['milk','150ml milk']],
+ 'Boil the potatoes for about 20 minutes until soft.',{hob:'While they cook, fry the cabbage in half the butter for 5 minutes. Warm the milk with the scallions. Drain and mash the potatoes, then beat in the milk, cabbage and remaining butter.'},'Great with sausages or bacon, or fried into potato cakes the next day.'],
+['Shepherd’s or cottage pie',0,'s',{oven:70,air:60},[['beef mince|lamb','500g beef mince (cottage) or lamb mince (shepherd’s)'],['onions','1 onion, chopped'],['carrots','2 carrots, diced'],['peas','A handful of peas',1],['stock cubes','1 stock cube in 200ml water'],['potatoes','1kg potatoes, peeled and chopped'],['butter','30g butter'],['milk','A splash of milk'],['cheese','A handful of grated cheese',1]],
+ 'Boil the potatoes for 15 to 20 minutes, drain and mash with the butter and milk. Meanwhile brown the mince with the onion and carrot for 10 minutes, add the stock (and peas) and simmer 15 minutes until thick.',{oven:'Spoon the mince into a dish, top with the mash (and cheese) and bake at 200°C (180°C fan) for 20 to 25 minutes until golden.',air:'Use a dish that fits your air fryer. Cook at 180°C for 12 to 15 minutes until golden on top.'},'Rest for 5 minutes before serving.'],
+['Leek and potato soup',0,'s',{hob:40,slow:360},[['leeks','3 leeks, sliced'],['potatoes','500g potatoes, diced'],['onions','1 onion, chopped'],['stock cubes','2 stock cubes in 1.2 litres water'],['butter','25g butter'],['milk','A splash of milk or cream',1]],
+ 'Melt the butter and soften the leeks and onion gently for 8 to 10 minutes without browning.',{hob:'Add the potatoes and stock and simmer for 20 minutes. Blend until smooth and stir in the milk.',slow:'Tip the softened veg into the slow cooker with the potatoes and stock. Cook 6 hours on low, then blend and stir in the milk.'},'Freezes well for up to 3 months.'],
+['Porridge with fruit',0,'w',{hob:10,micro:5},[['oats','160g porridge oats'],['milk','800ml milk, or half milk and half water'],['bananas|apples','Sliced banana or grated apple to top',1]],
+ '',{hob:'Simmer the oats in the milk for 4 to 5 minutes, stirring, until creamy.',micro:'For each person, mix 40g oats with 200ml milk in a large bowl. Microwave 2 minutes, stir, then 1 minute more.'},'Top with fruit. A good way to use up bananas or apples going soft.'],
+['Apple crumble',0,'w',{oven:50,air:35},[['apples','5 cooking or eating apples'],['flour','150g flour'],['butter','75g cold butter'],['oats','50g oats',1]],
+ 'Peel, core and slice the apples into a dish with 2 tbsp sugar and a splash of water. Rub the butter into the flour until it looks like breadcrumbs, stir in 50g sugar (and the oats) and scatter over the apples.',{oven:'Bake at 190°C (170°C fan) for 35 to 40 minutes until golden and bubbling.',air:'Use a dish that fits your air fryer. Cook at 170°C for 20 to 25 minutes.'},'Serve with custard, cream or yoghurt.'],
+['Hungarian goulash',1,'s',{hob:150,oven:165,slow:480},[['stewing meat','700g stewing beef or venison, diced'],['onions','2 onions, chopped'],['peppers','2 peppers, chopped'],['tinned tomatoes','1 tin chopped tomatoes'],['garlic','2 cloves garlic',1],['potatoes','400g potatoes, chunked',1],['stock cubes','1 beef stock cube in 600ml water']],
+ 'Brown the beef in batches. Soften the onions and peppers for 8 minutes, then stir in 2 tbsp sweet paprika (and garlic) for 1 minute.',{hob:'Return the beef, add the tomatoes and stock, cover and simmer 2 hours. Add the potatoes for the last 30 minutes.',oven:'Bring everything to a simmer in an ovenproof pot, cover and cook at 160°C (140°C fan) for 2½ hours.',slow:'Put everything in the slow cooker and cook 8 hours on low or 5 on high.'},'Serve with a spoon of soured cream or yoghurt and bread.'],
+['Chicken paprikash',1,'s',{hob:45,slow:300},[['chicken','8 chicken thighs'],['onions','2 onions, sliced'],['peppers','1 pepper, sliced',1],['tinned tomatoes','½ tin chopped tomatoes'],['stock cubes','1 chicken stock cube in 300ml water'],['yoghurt|cream','150ml yoghurt, soured cream or cream']],
+ 'Brown the chicken in a little oil and set aside. Soften the onions (and pepper) for 8 minutes, then stir in 2 tbsp paprika.',{hob:'Return the chicken, add the tomatoes and stock, cover and simmer 30 minutes until the chicken is cooked through.',slow:'Put everything except the yoghurt in the slow cooker. Cook 5 hours on low.'},'Take off the heat and stir in the yoghurt or cream so it doesn’t split. Serve with rice, pasta or dumplings.'],
+['Hunter’s cabbage stew (bigos-style)',1,'s',{hob:90,slow:420},[['cabbage','½ head of cabbage, shredded (or sauerkraut)'],['sausages','6 sausages or a ring of smoked sausage, sliced'],['onions','1 onion, chopped'],['mushrooms','200g mushrooms, sliced',1],['tinned tomatoes','½ tin chopped tomatoes'],['stock cubes','1 stock cube in 400ml water']],
+ 'Brown the sausage and onion in a large pot.',{hob:'Add the cabbage, mushrooms, tomatoes, stock, a bay leaf and a few peppercorns. Cover and simmer gently for 1 hour, stirring now and then.',slow:'Tip everything into the slow cooker and cook 6 to 8 hours on low.'},'Even better the next day. Serve with bread or boiled potatoes.'],
+['Potato pancakes',1,'s',{hob:30,air:30},[['potatoes','600g potatoes, peeled'],['onions','1 onion'],['eggs','1 egg',0,{e:'leave out and add 1 extra tbsp flour'}],['flour','2 tbsp flour'],['yoghurt|cream','Soured cream or yoghurt to serve',1]],
+ 'Grate the potatoes and onion, then squeeze out as much liquid as you can in a clean tea towel. Mix with the egg, flour, salt and pepper.',{hob:'Fry spoonfuls in a little hot oil, flattening them, for 3 to 4 minutes each side until crisp and golden.',air:'Shape into flat cakes, brush with oil and cook at 200°C for 12 to 15 minutes, turning halfway.'},'Serve hot with soured cream or apple sauce.'],
+['Beetroot soup (borscht)',1,'s',{hob:60,slow:360},[['beetroot','3 raw beetroot, peeled and grated'],['onions','1 onion, chopped'],['carrots','1 carrot, grated'],['potatoes','2 potatoes, diced'],['cabbage','¼ cabbage, shredded',1],['stock cubes','2 stock cubes in 1.5 litres water']],
+ 'Soften the onion and carrot in a little oil for 5 minutes.',{hob:'Add the beetroot, potatoes, cabbage and stock. Simmer 40 minutes. Finish with a splash of vinegar or lemon and a pinch of sugar.',slow:'Put everything in the slow cooker and cook 6 hours on low. Add a splash of vinegar at the end.'},'Serve with soured cream or yoghurt and fresh dill if you have it.'],
+['Chicken fajitas',2,'s',{hob:25,air:25},[['chicken','3 chicken breasts, sliced'],['peppers','2 peppers, sliced'],['onions','1 onion, sliced'],['tortillas','8 tortillas'],['yoghurt|cream','Yoghurt or soured cream',1],['cheese','Grated cheese',1]],
+ 'Toss the chicken, peppers and onion with oil and 1 tsp each of paprika, cumin and chilli powder.',{hob:'Fry in a very hot pan for 8 to 10 minutes until the chicken is cooked through and the veg is charred at the edges.',air:'Cook at 200°C for 12 to 15 minutes, shaking halfway.'},'Warm the tortillas and fill. Check there is no pink left in the chicken.'],
+['Chilli con carne',2,'s',{hob:45,slow:360},[['beef mince','500g beef mince'],['onions','1 onion, chopped'],['garlic','2 cloves garlic'],['peppers','1 pepper, chopped',1],['tinned tomatoes','1 tin chopped tomatoes'],['beans','1 tin kidney beans, drained'],['stock cubes','1 beef stock cube in 150ml water'],['rice','300g rice']],
+ 'Brown the mince for 5 to 8 minutes, then add the onion, garlic and pepper for 5 minutes. Stir in 2 tsp chilli powder and 1 tsp cumin.',{hob:'Add the tomatoes, beans and stock and simmer 25 minutes. Cook the rice to the packet instructions.',slow:'Put everything except the rice in the slow cooker and cook 6 to 8 hours on low. Cook the rice before serving.'},'Freezes well. Leftovers are great in jacket potatoes.'],
+['Bean and cheese quesadillas',2,'s',{hob:20,air:15},[['tortillas','4 large tortillas'],['beans','1 tin black or kidney beans, drained and mashed'],['cheese','100g grated cheese'],['peppers|onions','A pepper or onion, finely chopped',1]],
+ 'Spread the beans over half of each tortilla, add cheese (and veg) with a pinch of cumin and chilli, then fold over.',{hob:'Cook in a dry pan for 2 to 3 minutes each side until crisp and the cheese melts.',air:'Cook at 190°C for 6 to 8 minutes, turning halfway. Weigh down with a small rack if they open.'},'Cut into wedges and serve with salsa or yoghurt.'],
+['Mexican rice and beans',2,'s',{hob:35,micro:20},[['rice','250g rice'],['beans','1 tin black or kidney beans, drained'],['tinned tomatoes','½ tin chopped tomatoes'],['onions','1 onion, chopped'],['peppers','1 pepper, chopped',1],['frozen veg','A handful of sweetcorn or frozen veg',1],['stock cubes','1 stock cube in 450ml water']],
+ 'Soften the onion (and pepper) with 1 tsp cumin and 1 tsp paprika.',{hob:'Stir in the rice, tomatoes and stock, cover and simmer 15 to 18 minutes until the rice is tender. Stir in the beans and veg to heat through.',micro:'Use cooked rice. Mix everything in a covered bowl and microwave 4 to 5 minutes, stirring halfway, until piping hot.'},'Top with cheese, yoghurt or a fried egg.'],
+['Spanish omelette',3,'s',{hob:35,oven:45,air:30},[['eggs','6 eggs'],['potatoes','500g potatoes, thinly sliced'],['onions','1 onion, thinly sliced'],['peppers','1 pepper, sliced',1],['cheese','A little grated cheese',1]],
+ 'Gently fry the potatoes and onion in plenty of oil in a non-stick pan for 15 to 20 minutes until soft. Beat the eggs with salt and pepper and pour over.',{hob:'Cook on low for 8 to 10 minutes until almost set, then finish under a hot grill for 3 to 4 minutes or flip using a plate.',oven:'Move the pan into the oven at 180°C (160°C fan) for 15 to 20 minutes until set.',air:'Tip the potato and egg into a lined tin that fits your air fryer. Cook at 160°C for 15 to 18 minutes.'},'Good hot or cold, and a great lunchbox filler.'],
+['Patatas bravas',3,'s',{oven:50,air:35},[['potatoes','800g potatoes, cubed'],['tinned tomatoes','1 tin chopped tomatoes'],['garlic','2 cloves garlic'],['onions','½ onion, chopped',1]],
+ 'Toss the potatoes in oil and salt.',{oven:'Roast at 220°C (200°C fan) for 40 to 45 minutes until crisp. Meanwhile simmer the tomatoes with the garlic, onion, 1 tsp smoked paprika and a pinch of chilli for 15 minutes.',air:'Cook at 200°C for 25 to 30 minutes, shaking twice. Make the sauce on the hob while they cook.'},'Spoon the sauce over the potatoes. Add a fried egg or sausage to make it a meal.'],
+['Spanish chicken and rice',3,'s',{hob:45,oven:55},[['chicken','6 chicken thighs'],['rice','300g rice'],['onions','1 onion, chopped'],['peppers','2 peppers, sliced'],['tinned tomatoes','½ tin chopped tomatoes'],['peas','A handful of frozen peas',1],['sausages','A little chorizo or sausage, sliced',1],['stock cubes','1 chicken stock cube in 750ml water']],
+ 'Brown the chicken (and chorizo) in a wide pan. Add the onion and peppers for 5 minutes, then stir in 2 tsp smoked paprika and the rice.',{hob:'Add the tomatoes and stock, cover and simmer 20 to 25 minutes until the rice is tender and the chicken is cooked through. Add the peas for the last 5 minutes.',oven:'Use an ovenproof pan. Add the tomatoes and stock, cover and bake at 180°C (160°C fan) for 30 to 35 minutes.'},'Squeeze over lemon if you have it.'],
+['Chicken curry',4,'s',{hob:35,slow:240},[['chicken','500g chicken thighs or breast, diced'],['onions','1 onion, chopped'],['garlic','2 cloves garlic'],['curry paste','2–3 tbsp curry paste (or 2 tbsp curry powder)',1],['tinned tomatoes','1 tin chopped tomatoes'],['coconut milk|yoghurt','1 tin coconut milk or 150ml yoghurt'],['rice','300g rice'],['spinach','A handful of spinach',1]],
+ 'Soften the onion for 5 minutes, then add the garlic and curry paste or powder for 1 minute.',{hob:'Add the chicken and brown for 5 minutes. Pour in the tomatoes and coconut milk and simmer 20 minutes until the chicken is cooked. Cook the rice.',slow:'Put everything except the rice and spinach in the slow cooker. Cook 6 hours on low or 3 to 4 on high. Stir in the spinach and cook the rice before serving.'},'If using yoghurt, stir it in off the heat. Check the chicken is piping hot with no pink.'],
+['Chickpea and spinach curry',4,'s',{hob:30,slow:300},[['chickpeas','2 tins chickpeas, drained'],['spinach','200g spinach'],['onions','1 onion, chopped'],['garlic','2 cloves garlic'],['tinned tomatoes','1 tin chopped tomatoes'],['curry paste','2 tbsp curry paste (or curry powder)',1],['coconut milk','1 tin coconut milk',1],['rice','300g rice']],
+ 'Soften the onion for 5 minutes, then add the garlic and curry paste or powder for 1 minute.',{hob:'Add the tomatoes, chickpeas (and coconut milk) and simmer 15 minutes. Stir in the spinach until wilted. Cook the rice.',slow:'Put everything except the spinach and rice in the slow cooker for 4 to 6 hours on low. Stir in the spinach at the end.'},'Naturally vegan if you use oil and check the curry paste.'],
+['Red lentil dal',4,'s',{hob:35,slow:300},[['lentils','250g red lentils, rinsed'],['onions','1 onion, chopped'],['garlic','3 cloves garlic'],['tinned tomatoes','½ tin chopped tomatoes'],['coconut milk','½ tin coconut milk',1],['spinach','A handful of spinach',1],['rice','Rice or bread to serve',1]],
+ 'Soften the onion, then add the garlic, 1 tsp each of turmeric and cumin and 2 tsp curry powder for 1 minute.',{hob:'Add the lentils, tomatoes and 800ml water. Simmer 20 to 25 minutes until thick, stirring so it doesn’t catch. Stir in the coconut milk and spinach.',slow:'Put everything in the slow cooker with 700ml water and cook 5 hours on low.'},'One of the cheapest meals going, and it freezes well.'],
+['Potato and pea curry (aloo matar)',4,'s',{hob:35,micro:25},[['potatoes','600g potatoes, cubed'],['peas','200g frozen peas'],['onions','1 onion, chopped'],['garlic','2 cloves garlic'],['tinned tomatoes','1 tin chopped tomatoes']],
+ 'Soften the onion, then add the garlic, 1 tsp cumin, 1 tsp turmeric and 2 tsp curry powder or garam masala.',{hob:'Add the potatoes, tomatoes and 200ml water. Cover and simmer 20 minutes until tender, then add the peas for 5 minutes.',micro:'Microwave the cubed potatoes covered for 6 to 8 minutes until nearly soft, then simmer everything on the hob or in the microwave for 8 minutes more.'},'Serve with rice or flatbread.'],
+['Spaghetti bolognese',5,'s',{hob:45,slow:360},[['beef mince','500g beef mince'],['onions','1 onion, finely chopped'],['carrots','1 carrot, finely chopped'],['garlic','2 cloves garlic'],['tinned tomatoes','2 tins chopped tomatoes'],['stock cubes','1 beef stock cube'],['pasta','400g spaghetti'],['cheese','Grated cheese',1]],
+ 'Brown the mince for 5 to 8 minutes, breaking it up, and spoon off excess fat. Add the onion, carrot and garlic for 5 minutes.',{hob:'Add the tomatoes, crumbled stock cube and a splash of water and simmer 25 to 30 minutes. Cook the pasta.',slow:'Tip the browned mince and veg into the slow cooker with the tomatoes and stock cube. Cook 6 to 8 hours on low. Cook the pasta before serving.'},'Leftover sauce freezes well for 3 months.'],
+['Mushroom risotto',5,'s',{hob:35,oven:40},[['rice','300g risotto rice (or any rice)'],['mushrooms','250g mushrooms, sliced'],['onions','1 onion, chopped'],['garlic','1 clove garlic'],['stock cubes','2 stock cubes in 1 litre hot water'],['butter','25g butter'],['cheese','50g grated hard cheese']],
+ 'Soften the onion and garlic in the butter, add the mushrooms for 5 minutes, then stir in the rice for 1 minute.',{hob:'Add the hot stock a ladle at a time, stirring, for 18 to 20 minutes until creamy.',oven:'Pour in all the stock, cover and bake at 180°C (160°C fan) for 25 to 30 minutes.'},'Stir in the cheese and season.'],
+['Minestrone',5,'s',{hob:45,slow:360},[['onions','1 onion, chopped'],['carrots','2 carrots, diced'],['tinned tomatoes','1 tin chopped tomatoes'],['beans','1 tin beans (any), drained'],['pasta','75g small pasta'],['stock cubes','2 stock cubes in 1.2 litres water'],['cabbage|spinach|courgettes','A handful of greens or courgette',1]],
+ 'Soften the onion and carrots in a little oil for 8 minutes.',{hob:'Add the tomatoes and stock and simmer 15 minutes. Add the pasta, beans and greens and cook 10 minutes more.',slow:'Put everything except the pasta in the slow cooker for 6 hours on low. Add the pasta for the last 30 minutes on high.'},'A great way to use up odds and ends of veg.'],
+['Tomato and veg pasta',5,'s',{hob:25},[['pasta','400g pasta'],['tinned tomatoes','2 tins chopped tomatoes'],['onions','1 onion, chopped'],['garlic','2 cloves garlic'],['courgettes|peppers|mushrooms|spinach','2 handfuls of any veg, chopped'],['cheese','Grated cheese',1]],
+ 'Soften the onion, garlic and chopped veg for 8 minutes.',{hob:'Add the tomatoes and simmer 15 minutes while the pasta cooks. Stir together with a splash of pasta water.'},'Brilliant for using up any veg in “Use these first”.'],
+['Tuna pasta bake',5,'s',{oven:40,air:35},[['pasta','350g pasta'],['tinned tuna','2 tins tuna, drained'],['tinned tomatoes','1 tin chopped tomatoes'],['onions','1 onion, chopped'],['cheese','100g grated cheese'],['frozen veg','A handful of sweetcorn or frozen veg',1]],
+ 'Cook the pasta 2 minutes less than the packet says and drain. Soften the onion, add the tomatoes and simmer 5 minutes, then stir in the tuna, veg and pasta.',{oven:'Tip into a dish, top with cheese and bake at 200°C (180°C fan) for 20 minutes.',air:'Use a dish that fits your air fryer. Cook at 180°C for 10 to 12 minutes.'},''],
+['Chicken traybake',6,'s',{oven:55,air:40},[['chicken','8 chicken thighs or 4 legs'],['potatoes','800g potatoes, chunked'],['carrots','3 carrots, chunked'],['onions','2 onions, quartered']],
+ 'Toss the veg with oil, salt, pepper and dried herbs.',{oven:'Spread the veg on a large tray with the chicken on top, skin up. Roast at 200°C (180°C fan) for 45 to 50 minutes, turning the veg halfway.',air:'Cook the veg at 190°C for 10 minutes, add the chicken on top and cook 20 to 25 minutes more, shaking the veg once.'},'The chicken is done when the juices run clear and it reaches 75°C in the thickest part.'],
+['Sausage and bean casserole',6,'s',{hob:35,oven:55,slow:240},[['sausages','8 sausages'],['onions','1 onion, chopped'],['peppers','1 pepper, chopped',1],['tinned tomatoes','1 tin chopped tomatoes'],['beans','1 tin beans (any), drained'],['stock cubes','1 stock cube in 150ml water']],
+ 'Brown the sausages for 8 to 10 minutes and slice thickly. Soften the onion (and pepper) for 5 minutes.',{hob:'Return the sausages, add the tomatoes, beans and stock and simmer 20 minutes.',oven:'Put everything in a covered dish and bake at 180°C (160°C fan) for 40 minutes.',slow:'Put everything in the slow cooker for 6 hours on low or 3 on high.'},'Serve with mash, jacket potatoes or crusty bread.'],
+['Pork chops with apples',6,'s',{hob:25,oven:35,air:20},[['pork','4 pork chops'],['apples','2 apples, cut into wedges'],['onions','1 onion, sliced'],['potatoes','Potatoes to serve',1],['stock cubes','A splash of stock',1]],
+ 'Season the chops well.',{hob:'Fry 4 to 5 minutes each side until cooked through, then rest. Fry the onion and apple 5 minutes in the same pan with a splash of stock and spoon over.',oven:'Brown the chops in a pan, move to a tray with the apple and onion and roast at 190°C (170°C fan) for 15 to 20 minutes.',air:'Cook the chops at 200°C for 12 to 14 minutes, turning halfway. Add the apple wedges for the last 6 minutes.'},'Pork is cooked when it reaches 63°C and has rested for 3 minutes.'],
+['Fish cakes',6,'s',{hob:45,oven:50,air:40},[['fish|tinned tuna','300g fish (any) or 2 tins tuna or salmon'],['potatoes','500g potatoes'],['eggs','1 egg',0,{e:'skip the egg and just dust in flour'}],['flour','2 tbsp flour'],['bread','2 slices of bread, made into crumbs',1]],
+ 'Boil the potatoes until soft and mash dry. Poach fresh fish in simmering water for 8 minutes and flake it, or drain the tins. Mix with the mash, season, shape 8 cakes, dust in flour, then dip in egg and crumbs.',{hob:'Fry in a little oil for 4 minutes each side until golden and hot through.',oven:'Bake on an oiled tray at 200°C (180°C fan) for 20 minutes, turning once.',air:'Spray with oil and cook at 200°C for 10 to 12 minutes, turning halfway.'},'Chill the cakes for 15 minutes before cooking if you can, so they hold together.'],
+['Fried rice',6,'s',{hob:15},[['rice','300g cooked rice, ideally from yesterday'],['eggs','2–3 eggs',1],['frozen veg|peas','200g frozen veg or peas'],['soy sauce','2 tbsp soy sauce'],['onions','1 onion or a few scallions'],['garlic','1 clove garlic',1],['chicken|rashers','Leftover chicken or a few rashers',1]],
+ '',{hob:'Fry the onion and garlic in a hot pan for 2 minutes, add the veg for 3 minutes, then the rice. Stir-fry 4 to 5 minutes until piping hot. Push to one side, scramble the eggs, mix through and add the soy sauce.'},'Cool leftover rice quickly, keep it in the fridge for no more than a day, and only reheat it once.'],
+['Jacket potatoes',6,'s',{oven:75,air:45,micro:15},[['potatoes','4 large potatoes'],['beans|cheese|tinned tuna','Fillings: beans, cheese, tuna or leftover chilli',1],['butter','Butter',1]],
+ 'Scrub the potatoes and prick them all over.',{oven:'Rub with oil and salt and bake at 200°C (180°C fan) for 1 to 1¼ hours until crisp.',air:'Rub with oil and salt and cook at 200°C for 40 to 45 minutes, turning halfway.',micro:'Microwave on high for 8 to 10 minutes for two, turning halfway. Crisp in the oven or air fryer for 10 minutes if you like.'},'Split and fill.'],
+['Lentil and veg soup',6,'s',{hob:40,slow:360},[['lentils','150g red lentils, rinsed'],['carrots','3 carrots, chopped'],['onions','1 onion, chopped'],['potatoes','1 potato, chopped'],['stock cubes','2 stock cubes in 1.5 litres water'],['tinned tomatoes','½ tin chopped tomatoes',1]],
+ 'Soften the onion in a little oil for 5 minutes.',{hob:'Add everything else and simmer 25 to 30 minutes until the lentils are soft. Blend or leave chunky.',slow:'Put everything in the slow cooker for 6 to 8 hours on low.'},'Freezes well for up to 3 months.'],
+['Macaroni cheese',6,'s',{hob:25,oven:45},[['pasta','350g macaroni'],['butter','40g butter'],['flour','40g flour',0,{g:'cornflour (use half the amount, mixed into the cold milk)'}],['milk','600ml milk'],['cheese','150g grated cheese']],
+ 'Cook the pasta 2 minutes less than the packet says and drain.',{hob:'Melt the butter, stir in the flour for 1 minute, then whisk in the milk gradually until thick. Off the heat, stir in most of the cheese and mix with the pasta.',oven:'Make the sauce as on the hob, mix with the pasta, tip into a dish, top with the rest of the cheese and bake at 200°C (180°C fan) for 20 minutes.'},''],
+['Banana bread',6,'w',{oven:70,air:45},[['bananas','3 very ripe bananas'],['flour','225g self-raising flour'],['butter','100g butter, melted',0,{d:'80ml oil or dairy-free spread'}],['eggs','2 eggs',0,{e:'1 tbsp ground flaxseed mixed with 3 tbsp water per egg, or 3 tbsp apple sauce'}]],
+ 'Mash the bananas, then mix in the melted butter, 75g sugar and the beaten eggs. Fold in the flour.',{oven:'Bake in a lined 2lb loaf tin at 180°C (160°C fan) for 50 to 60 minutes until a skewer comes out clean.',air:'Use a small tin that fits. Cook at 160°C for 30 to 35 minutes, covering with foil if it browns too fast.'},'The riper and blacker the bananas, the better.']
+];
+const ADD={s:[['spicy','Make it spicy','Add a chopped chilli or ½ tsp chilli flakes with the onions, and hot sauce or a pinch of cayenne to taste at the end.'],
+ ['savoury','More savoury','Add 1 tbsp soy sauce (tamari if gluten-free) or a spoon of tomato purée, and finish with a little grated hard cheese or nutritional yeast.'],
+ ['veg','Extra veg','Stir in a handful of frozen peas, spinach or grated carrot near the end, or any veg from “Use these first”.'],
+ ['creamy','Creamier','Stir in a few spoons of cream, crème fraîche or cream cheese at the end. Use coconut milk or oat cream if dairy-free.'],
+ ['herby','Fresh and herby','Finish with chopped parsley, coriander or scallions and a squeeze of lemon.'],
+ ['lighter','Lighter','Use half the oil, trim visible fat, swap cream for natural yoghurt stirred in off the heat, and serve with extra veg.'],
+ ['mild','Milder for kids','Leave out the chilli and go easy on strong spices. Put hot sauce on the table instead.']],
+ w:[['spicy','Warm spice','Add 1 tsp cinnamon and a pinch of nutmeg or ginger.'],['veg','More fruit','Add a handful of berries or chopped fruit.'],['creamy','Creamier','Serve with custard, cream or yoghurt.'],['lighter','Lighter','Cut the sugar by a third. Ripe fruit adds sweetness.']]};
+const RX=RC.map((r,i)=>({id:'r'+i,n:r[0],c:CUIS[r[1]],k:r[2],t:r[3],ing:r[4].map(x=>({keys:x[0].split('|'),txt:x[1],opt:!!x[2],ov:x[3]||{}})),prep:r[5],cook:r[6],fin:r[7]}));
+let RS={have:new Set(),meth:'any',cui:'all',add:new Set(),init:false,open:null};
+const dietSet=()=>new Set(((S.pref.prefs||{}).diets)||[]);
+const dietLetters=()=>{let s='';for(const d of dietSet())s+=DLET[d]||'';return s};
+function stockKeys(){const have=new Set(),first=new Set();
+  for(const s of stockL()){if((+s.qty||0)<=0)continue;const nm=s.name.toLowerCase();
+    for(const k in IRX)if(IRX[k].test(nm)){have.add(k);if(s.bb&&diff(today(),pd(s.bb))<=3)first.add(k)}}
+  return{have,first}}
+// adapt one ingredient for diets: returns {txt, swap:[...], drop:bool, block:bool}
+function adapt(ing,L){const sw=[];let block=false;
+  for(const k of ing.keys.slice(0,1)){for(const a of (ALG[k]||'')){if(!L.includes(a))continue;
+    const s=ing.ov[a]??(a==='m'&&L.includes('d')&&k==='rashers'?'smoked tofu or mushrooms fried until crisp':SWAP[a]?.[k]);
+    if(s){if(!sw.includes(s))sw.push(s)}else block=true}}
+  if(ing.keys.length>1&&block){ // try an alternative key with no conflict
+    const alt=ing.keys.find(k=>![...(ALG[k]||'')].some(a=>L.includes(a)));if(alt)return{...ing,sw:['use '+ilab(alt).toLowerCase()],block:false}}
+  return{...ing,sw,block}}
+function evalR(r,have,first){const L=dietLetters();let ok=true,m=0,req=0,uses=[],miss=[];const ings=r.ing.map(i=>adapt(i,L));
+  for(const i of ings){const h=i.keys.some(k=>have.has(k));if(i.block&&!i.opt)ok=false;
+    if(!i.opt){req++;if(h)m++;else miss.push(i)}
+    for(const k of i.keys)if(first.has(k)&&have.has(k)&&!uses.includes(k))uses.push(k)}
+  return{ok,m,req,uses,miss,ings}}
+function renderRecipes(){
+  const sk=stockKeys();if(!RS.init&&stockL().length){RS.have=new Set(sk.have);RS.init=true}
+  const d=dietSet();
+  $('rIng').innerHTML=ING.map(([g,L])=>`<div class="sg"><h3>${g}</h3>${L.map(k=>`<button class="sgb rch${RS.have.has(k)?' on':''}${sk.first.has(k)?' uf':''}" data-ri="${esc(k)}" aria-pressed="${RS.have.has(k)}">${esc(ilab(k))}</button>`).join('')}</div>`).join('');
+  $('rMeth').innerHTML=[['any','Any way'],...Object.entries(METH)].map(([k,v])=>`<button class="sgb rch${RS.meth===k?' on':''}" data-rm="${k}" aria-pressed="${RS.meth===k}">${v}</button>`).join('');
+  $('rCui').innerHTML=[['all','All styles'],...CUIS.map(c=>[c,c])].map(([k,v])=>`<button class="sgb rch${RS.cui===k?' on':''}" data-rc="${esc(k)}" aria-pressed="${RS.cui===k}">${esc(v)}</button>`).join('');
+  $('rDiet').innerHTML=DIETS.map(([k,v])=>`<button class="sgb rch${d.has(k)?' on':''}" data-rd="${k}" aria-pressed="${d.has(k)}">${v}</button>`).join('');
+  $('rAdd').innerHTML=ADD.s.map(([k,v])=>`<button class="sgb rch${RS.add.has(k)?' on':''}" data-ra="${k}" aria-pressed="${RS.add.has(k)}">${v}</button>`).join('');
+  let list=RX.filter(r=>(RS.meth==='any'||r.t[RS.meth])&&(RS.cui==='all'||r.c===RS.cui)).map(r=>({r,e:evalR(r,RS.have,sk.first)})).filter(x=>x.e.ok);
+  const any=RS.have.size>0;if(any)list=list.filter(x=>x.e.m>0);
+  list.sort((a,b)=>b.e.uses.length-a.e.uses.length||(b.e.m/b.e.req)-(a.e.m/a.e.req)||a.e.miss.length-b.e.miss.length||a.r.n.localeCompare(b.r.n));
+  $('rCount').textContent=list.length?(list.length+' recipe'+(list.length>1?'s':'')+(any?' you can make or nearly make':'')):'';
+  $('rList').innerHTML=list.length?list.map(({r,e})=>{const t=RS.meth!=='any'?r.t[RS.meth]:Math.min(...Object.values(r.t));
+    return `<button class="rcard" data-rid="${r.id}"><span class="lab">${esc(r.c)}</span><b>${esc(r.n)}</b>
+    <span class="meta">${Object.keys(r.t).map(k=>METH[k]).join(' · ')} · ${t>=60?Math.floor(t/60)+' h'+(t%60?' '+t%60+' min':''):t+' min'}</span>
+    ${any?`<div class="bar"><i style="width:${e.m/e.req*100}%;background:var(--inc)"></i></div><span class="meta">You have ${e.m} of ${e.req}${e.miss.length?' · need '+esc(e.miss.slice(0,3).map(i=>ilab(i.keys[0]).toLowerCase()).join(', '))+(e.miss.length>3?'…':''):''}</span>`:''}
+    ${e.uses.length?`<span class="tip" style="color:var(--use)">Uses up: ${esc(e.uses.map(ilab).join(', '))}</span>`:''}</button>`}).join(''):
+    `<p class="empty">No recipes match all of that. Try “Any way”, “All styles”, or tap a few more ingredients.</p>`;
+}
+function openRecipe(id,meth){const r=RX.find(x=>x.id===id);if(!r)return;const sk=stockKeys(),e=evalR(r,RS.have,sk.first);
+  const ms=Object.keys(r.t);meth=meth&&r.t[meth]?meth:(RS.meth!=='any'&&r.t[RS.meth]?RS.meth:ms[0]);RS.open=[id,meth];
+  const adds=(ADD[r.k]||[]).filter(a=>RS.add.has(a[0]));const sw=e.ings.filter(i=>i.sw.length);
+  $('dlg').classList.add('wide');
+  $('dlg').innerHTML=`<span class="lab">${esc(r.c)} · serves 4</span><h2 style="margin-top:2px">${esc(r.n)}</h2>
+  <div class="seg" role="group" aria-label="Cooking method" style="margin:6px 0 12px">${ms.map(k=>`<button type="button" data-rmeth="${k}" aria-pressed="${k===meth}">${METH[k]} · ${r.t[k]>=60?Math.floor(r.t[k]/60)+'h'+(r.t[k]%60?' '+r.t[k]%60+'m':''):r.t[k]+' min'}</button>`).join('')}</div>
+  ${sw.length?`<div class="swbox"><b>Changed for your diet</b>${sw.map(i=>`<div>${esc(i.txt)}: use ${esc(i.sw.join(', and '))}</div>`).join('')}</div>`:''}
+  <h3 class="rh">Ingredients</h3><ul class="ings">${e.ings.map(i=>{const h=i.keys.some(k=>RS.have.has(k));const L=dietLetters();const drop=i.opt&&i.block;
+    return `<li class="${h?'hv':''}"><span>${h?'✓':'○'}</span><div>${esc(i.txt)}${i.opt?' <em>(optional)</em>':''}${drop?' <em>leave out for your diet</em>':''}${i.sw.length?`<small>use ${esc(i.sw.join(', and '))}</small>`:''}${!h&&sk.first.has(i.keys[0])?'':''}</div></li>`}).join('')}</ul>
+  <p class="note" style="margin:4px 0 0">Also uses oil, salt, pepper and everyday spices and herbs.${dietSet().has('n')?' None of these recipes use nuts, but check labels on stock cubes, curry paste and sauces.':''}</p>
+  ${e.miss.length?`<button type="button" class="tb" id="rShop" style="margin-top:10px">Add ${e.miss.length} missing item${e.miss.length>1?'s':''} to shopping list</button>`:''}
+  <h3 class="rh">Method</h3><ol class="steps">${r.prep?`<li>${esc(r.prep)}</li>`:''}<li>${esc(r.cook[meth])}</li>${adds.map(a=>`<li><b>${esc(a[1])}:</b> ${esc(a[2])}</li>`).join('')}${r.fin?`<li>${esc(r.fin)}</li>`:''}</ol>
+  ${(ADD[r.k]||[]).length?`<h3 class="rh">Extras</h3><div>${ADD[r.k].map(a=>`<button type="button" class="sgb rch${RS.add.has(a[0])?' on':''}" data-radd="${a[0]}" aria-pressed="${RS.add.has(a[0])}">${esc(a[1])}</button>`).join('')}</div>`:''}
+  <div class="acts"><button type="button" class="pr" id="rClose">Close</button></div>`;
+  $('rClose').onclick=close;
+  $('dlg').onclick=ev=>{const b=ev.target.closest('[data-rmeth],[data-radd]');if(!b)return;
+    if(b.dataset.rmeth)openRecipe(id,b.dataset.rmeth);else{const k=b.dataset.radd;RS.add.has(k)?RS.add.delete(k):RS.add.add(k);openRecipe(id,meth);renderRecipes()}};
+  if($('rShop'))$('rShop').onclick=()=>{for(const i of e.miss)put({id:uid('l_'),kind:'shop',name:i.sw.length?i.sw[0]:ilab(i.keys[0]),price:0,t:Date.now()});toast('Added to your shopping list',null);$('rShop').remove()};
+  $('dlg').onsubmit=ev=>ev.preventDefault();
+  $('ov').classList.add('on');
+}
+
+const t0=Date.now();let spl=false;
+function renderEvents(){
+  const t=today(),end=add(t,365),pay=mainPay(),L=[];
+  for(const it of items())if(it.type==='event')for(const d of occ(it,t,end))L.push([d,it]);
+  L.sort((a,b)=>a[0]-b[0]);
+  if(!L.length){$('evts').innerHTML=`<p class="empty">No occasions coming up. Add birthdays, weddings, work parties and other days you'll need to spend extra for.</p>`;return}
+  $('evts').innerHTML=L.slice(0,24).map(([d,it])=>{const k=ds(d),paid=(it.paid||[]).includes(k),days=diff(t,d),v=+it.amount||0;
+    const pays=pay?occ(pay,t,add(d,-1)).length:0;
+    const tip=paid?'Paid for':days===0?'Today':pays>0?`Set aside ${eur(v/pays)} from each of your next ${pays} payday${pays>1?'s':''}`:'Comes before your next payday';
+    return `<div class="pot ev"><div class="lab">${esc(it.occasion||'Special occasion')} · ${esc(fmtD(d,{weekday:'short',day:'numeric',month:'long'}))}</div>
+      <div class="evn">${esc(it.name)}</div><b>${eur(v)}</b><div class="lab">${days===0?'Today':days===1?'Tomorrow':'In '+days+' days'}${it.freq==='yearly'?' · every year':''}</div>
+      <div class="tip">${esc(tip)}</div><button class="lk" data-edit="${esc(it.id)}">Edit</button></div>`}).join('');
+}
+function render(){if(!ready)return;if(!spl){spl=true;setTimeout(()=>$('splash').classList.add('off'),Math.max(0,5000-(Date.now()-t0)))}$('onb').hidden=!!mainPay();renderHero();renderCal();renderPanel();renderTable();renderEvents();renderPots();renderStock();renderRecipes()}
+
+// ---------- storage ----------
+const LKEY='budget.v1';
+function saveLocal(){try{localStorage.setItem(LKEY,JSON.stringify(S))}catch(e){}}
+const qs={};
+const KIND={pot:'pots',item:'items',stock:'stock',shop:'shop',pref:'pref'};
+function put(obj){const k=KIND[obj.kind];S[k][obj.id]={...obj};render();
+  if(col){qs[obj.id]=(qs[obj.id]||Promise.resolve()).then(()=>col.doc(obj.id).set(obj)).catch(()=>$('status').textContent='Could not save the last change. Check your connection and try again.')}else saveLocal()}
+function drop(obj){const k=KIND[obj.kind];delete S[k][obj.id];render();
+  if(col){qs[obj.id]=(qs[obj.id]||Promise.resolve()).then(()=>col.doc(obj.id).delete()).catch(()=>{})}else saveLocal()}
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+function useLocal(msg){if(ready)return;try{const j=JSON.parse(localStorage.getItem(LKEY)||'null');if(j)S={items:j.items||{},pots:j.pots||{},stock:j.stock||{},shop:j.shop||{},pref:j.pref||{}}}catch(e){}
+  ready=true;$('status').textContent=msg;render()}
+async function connect(){
+  const timer=setTimeout(()=>useLocal('Saved on this device only (could not reach your account).'),10000);
+  if(typeof claude==='undefined'||!claude.use){clearTimeout(timer);return useLocal('Saved on this device.')}
+  try{
+    db=await claude.use('db');const user=await claude.use('user');
+    if(!db||!user){clearTimeout(timer);return useLocal('Saved on this device only. Sign in to keep it across devices.')}
+    const id=await user.id();col=db.collection('data/users/'+id);
+    col.onSnapshot(snap=>{if(snap.metadata&&snap.metadata.fromCache&&!snap.docs.length&&!ready)return;
+      clearTimeout(timer);const N={items:{},pots:{},stock:{},shop:{},pref:{}};
+      for(const d of snap.docs){const v=d.data(),k=KIND[v.kind];if(k)N[k][d.id]={...v,id:d.id}}
+      S=N;if(!ready){ready=true;$('status').textContent='Private to you · saved to your account'}render()},
+      ()=>{clearTimeout(timer);col=null;useLocal('Saved on this device only (could not reach your account).')});
+  }catch(e){clearTimeout(timer);col=null;useLocal('Saved on this device only.')}
+}
+
+// ---------- dialogs ----------
+let undoObj=null,tT;
+function toast(msg,obj){undoObj=obj;$('undo').hidden=!obj;$('tmsg').textContent=msg;$('toast').classList.add('on');clearTimeout(tT);tT=setTimeout(()=>$('toast').classList.remove('on'),6000)}
+const close=()=>{$('ov').classList.remove('on');$('dlg').classList.remove('wide');$('dlg').onclick=null};
+function openItem(it,date,type,pre){
+  const n=!it;it=it||{...{id:uid('i_'),kind:'item',name:'',amount:'',type:type||'bill',freq:type==='event'?'once':'monthly',start:date||ds(sel),end:'',priority:'med',pot:'',paid:[]},...(pre||{})};
+  const pots=Object.values(S.pots);
+  $('dlg').innerHTML=`<h2>${n?'Add':'Edit'} ${it.type==='income'?'income':it.type==='saving'?'savings transfer':it.type==='event'?'occasion':'bill'}</h2>
+  <label for="fT">What is it</label><select id="fT">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${it.type===k?'selected':''}>${v}</option>`).join('')}</select>
+  <label for="fN">Name</label><input id="fN" required maxlength="60" value="${esc(it.name)}" placeholder="e.g. Rent, Electricity, Netflix">
+  <div class="row2"><div><label for="fA">Amount (€)</label><input id="fA" type="number" step="0.01" min="0" inputmode="decimal" required value="${esc(it.amount)}"></div>
+  <div><label for="fF">How often</label><select id="fF">${Object.entries(FREQ).map(([k,v])=>`<option value="${k}" ${it.freq===k?'selected':''}>${v}</option>`).join('')}</select></div></div>
+  <div class="row2"><div><label for="fS">First or next date</label><input id="fS" type="date" required value="${esc(it.start)}"></div>
+  <div><label for="fE">Ends (optional)</label><input id="fE" type="date" value="${esc(it.end||'')}"></div></div>
+  <div id="wP"><label>Priority</label><div class="prs">${Object.entries(PRI).map(([k,v])=>`<label style="--c:${v[1]}"><input type="radio" name="pri" value="${k}" ${it.priority===k?'checked':''}><i class="sw" style="background:${v[1]}"></i>${v[0]}</label>`).join('')}</div></div>
+  <div id="wC"><label for="fK">Section</label><select id="fK">${CATS.map(c=>`<option value="${c[0]}" ${(CATN[it.cat]?it.cat:'other')===c[0]?'selected':''}>${c[1]}</option>`).join('')}</select></div>
+  <div id="wO"><label for="fO">Occasion</label><select id="fO">${OCC.map(o=>`<option ${it.occasion===o?'selected':''}>${o}</option>`).join('')}</select></div>
+  <div id="wS"><label for="fP">Goes into pot</label><select id="fP"><option value="">Not linked</option>${pots.map(p=>`<option value="${esc(p.id)}" ${it.pot===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
+  <div class="acts">${n?'':'<button type="button" class="del" id="fD">Delete</button>'}<button type="button" class="tb" id="fC">Cancel</button><button class="pr">Save</button></div>`;
+  const sync=()=>{const t=$('fT').value;$('wP').hidden=t!=='bill';$('wS').hidden=t!=='saving';$('wO').hidden=t!=='event';$('wC').hidden=t!=='bill'};sync();$('fT').onchange=sync;
+  $('fC').onclick=close;if(!n)$('fD').onclick=()=>{drop(it);close();toast('Deleted '+it.name,it)};
+  $('dlg').onsubmit=e=>{e.preventDefault();const pr=document.querySelector('[name=pri]:checked');
+    put({...it,type:$('fT').value,name:$('fN').value.trim()||'Untitled',amount:Math.max(0,+$('fA').value||0),freq:$('fF').value,start:$('fS').value,end:$('fE').value,priority:pr?pr.value:'med',pot:$('fT').value==='saving'?$('fP').value:'',occasion:$('fT').value==='event'?$('fO').value:'',cat:$('fT').value==='bill'?$('fK').value:'',paid:it.paid||[]});close()};
+  $('ov').classList.add('on');$('fN').focus();
+}
+function openPot(p,nm){
+  const n=!p;p=p||{id:uid('p_'),kind:'pot',name:nm||'',balance:'',goal:'',asOf:ds(today())};
+  $('dlg').innerHTML=`<h2>${n?'Add':'Edit'} savings pot</h2>
+  <label for="pN">Name</label><input id="pN" required maxlength="40" value="${esc(p.name)}" placeholder="e.g. Emergency fund">
+  <div class="row2"><div><label for="pB">Balance today (€)</label><input id="pB" type="number" step="0.01" inputmode="decimal" value="${n?'':Math.round(potBal(p)*100)/100}"></div>
+  <div><label for="pG">Goal (€, optional)</label><input id="pG" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(p.goal)}"></div></div>
+  <div class="acts">${n?'':'<button type="button" class="del" id="pD">Delete</button>'}<button type="button" class="tb" id="pC">Cancel</button><button class="pr">Save</button></div>`;
+  $('pC').onclick=close;if(!n)$('pD').onclick=()=>{drop(p);close();toast('Deleted '+p.name,p)};
+  $('dlg').onsubmit=e=>{e.preventDefault();put({...p,name:$('pN').value.trim()||'Savings',balance:+$('pB').value||0,goal:+$('pG').value||0,asOf:ds(today())});close()};
+  $('ov').classList.add('on');$('pN').focus();
+}
+
+// ---------- events ----------
+$('dows').innerHTML=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="dow">${d}</div>`).join('');
+$('scope').onclick=e=>{const s=e.target.dataset.s;if(!s)return;scope=s;try{localStorage.setItem('budget.scope',s)}catch(x){}render()};
+$('prev').onclick=()=>{focus=new Date(focus.getFullYear(),focus.getMonth()-1,1);sel=focus;render()};
+$('next').onclick=()=>{focus=new Date(focus.getFullYear(),focus.getMonth()+1,1);sel=focus;render()};
+$('tdy').onclick=()=>{focus=sel=today();render()};
+$('days').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;sel=pd(b.dataset.d);if(sel.getMonth()!==focus.getMonth())focus=sel;render();
+  if(innerWidth<980)$('panel').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})};
+document.addEventListener('click',e=>{const t=e.target;if(!ready)return;
+  if(t.dataset.edit){openItem(S.items[t.dataset.edit])}
+  else if(t.dataset.new){openItem(null,t.dataset.new)}
+  else if(t.dataset.pot){openPot(S.pots[t.dataset.pot])}
+  else if(t.dataset.stk2){openStock(S.stock[t.dataset.stk2])}
+  else{const b=t.closest('[data-sug],[data-sugpot]');if(!b)return;
+    if(b.dataset.sugpot)return openPot(null,'Emergency fund');
+    const[c,nm]=b.dataset.sug.split('|'),s=CATS.find(x=>x[0]===c)[2].find(x=>x[0]===nm);
+    openItem(null,ds(today()),'bill',{name:s[0],freq:s[1],priority:s[2],cat:c})}});
+document.addEventListener('change',e=>{const id=e.target.dataset.paid;if(!id)return;const it=S.items[id],k=ds(sel);
+  const p=new Set(it.paid||[]);e.target.checked?p.add(k):p.delete(k);put({...it,paid:[...p].sort().slice(-400)})});
+$('addI').onclick=()=>ready&&openItem(null);
+$('addP').onclick=()=>ready&&openPot(null);
+$('addS').onclick=()=>ready&&openStock(null);
+addEventListener('hashchange',route);route();
+$('vR').addEventListener('click',e=>{const b=e.target.closest('[data-ri],[data-rm],[data-rc],[data-rd],[data-ra],[data-rid]');if(!b)return;
+  if(b.dataset.rid)return openRecipe(b.dataset.rid);
+  if(b.dataset.ri){const k=b.dataset.ri;RS.have.has(k)?RS.have.delete(k):RS.have.add(k);RS.init=true}
+  else if(b.dataset.rm)RS.meth=b.dataset.rm;else if(b.dataset.rc)RS.cui=b.dataset.rc;
+  else if(b.dataset.ra){const k=b.dataset.ra;RS.add.has(k)?RS.add.delete(k):RS.add.add(k)}
+  else if(b.dataset.rd){if(!ready)return;const d=dietSet(),k=b.dataset.rd;d.has(k)?d.delete(k):d.add(k);if(k==='vg'&&d.has('vg'))d.delete('v');if(k==='v'&&d.has('v'))d.delete('vg');return put({id:'prefs',kind:'pref',diets:[...d]})}
+  renderRecipes()});
+$('rFill').onclick=()=>{RS.have=new Set(stockKeys().have);RS.init=true;renderRecipes()};
+$('rClear').onclick=()=>{RS.have.clear();RS.init=true;renderRecipes()};
+$('vS').addEventListener('click',e=>{if(!ready)return;const b=e.target.closest('[data-dec],[data-inc],[data-stk],[data-ssug],[data-psrc]');if(!b)return;
+  if(b.dataset.psrc)return openStock(null,{sec:'produce',src:b.dataset.psrc,unit:'packs',qty:1,low:0,full:0,packed:ds(today())});
+  if(b.dataset.stk)return openStock(S.stock[b.dataset.stk]);
+  if(b.dataset.ssug){const[k,nm]=b.dataset.ssug.split('|');return openStock(null,{name:nm,sec:k,...(PRESET[nm]||{})})}
+  const id=b.dataset.dec||b.dataset.inc,s=S.stock[id];if(!s)return;
+  put({...s,qty:Math.max(0,Math.round(((+s.qty||0)+(b.dataset.inc?1:-1))*100)/100)})});
+$('shop').addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.got){const s=S.stock[t.dataset.got];if(s){put({...s,qty:Math.max(+s.full||0,(+s.low||0)+1),bb:''});toast('Restocked '+s.name+(s.bb?'. Add the new best before date when you can.':''),{...s})}}
+  else if(t.dataset.gotm){const m=S.shop[t.dataset.gotm];if(m){drop(m);toast('Ticked off '+m.name,m)}}});
+$('shopf').onsubmit=e=>{e.preventDefault();const v=$('shopIn').value.trim();if(!v||!ready)return;put({id:uid('l_'),kind:'shop',name:v,price:0,t:Date.now()});$('shopIn').value=''};
+$('copyL').onclick=async()=>{const L=[...stockL().filter(needBuy).map(s=>s.name),...Object.values(S.shop).map(m=>m.name)];
+  try{await navigator.clipboard.writeText(L.map(x=>'- '+x).join('\n'));toast('Shopping list copied',null)}catch(x){toast('Could not copy here. Select the list and copy it instead.',null)}};
+$('addE').onclick=()=>ready&&openItem(null,ds(add(today(),14)),'event');
+$('ov').onclick=e=>{if(e.target.id==='ov')close()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+$('undo').onclick=()=>{if(undoObj)put(undoObj);undoObj=null;$('toast').classList.remove('on')};
+$('onD').value=ds(today());
+$('onbf').onsubmit=e=>{e.preventDefault();if(!ready)return;put({id:uid('i_'),kind:'item',name:'Pay',amount:+$('onA').value||0,type:'income',freq:'biweekly',start:$('onD').value,end:'',priority:'med',pot:'',paid:[]})};
+connect();
+}
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body>
+</html>
